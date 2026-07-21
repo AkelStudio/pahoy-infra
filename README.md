@@ -14,6 +14,7 @@ El stack despliega los siguientes recursos:
 | Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro en subnet publica |
 | GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + IAM Role para deploys desde GitHub Actions sin credenciales estaticas |
 | DNS | `PaHoyDnsConstruct` | Registro CNAME `api.pahoy.online` → endpoint Elastic Beanstalk, Hosted Zone importada (Route53) |
+| Billing Monitoring | `PaHoyBillingConstruct` | SNS Topic + AWS Budget ($10/mes forecast 80%) + CloudWatch Billing Alarm ($5 threshold) |
 
 ## Prerequisitos
 
@@ -103,13 +104,13 @@ npm install
 npx cdk synth -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO
 
 # Desplegar
-npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c alertEmail=tu@email.com
 
 # Para produccion
-npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c env=production
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c alertEmail=tu@email.com -c env=production
 
 # Branch diferente a main
-npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c githubBranch=develop
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c alertEmail=tu@email.com -c githubBranch=develop
 ```
 
 ## Parametros de contexto
@@ -121,8 +122,9 @@ npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c gith
 | `githubRepo` | Si | - | Nombre del repositorio que hara deploy |
 | `githubBranch` | No | `main` | Branch autorizado para deploy |
 | `env` | No | `development` | Ambiente (`development` o `production`) |
+| `alertEmail` | Si | - | Email para recibir alertas de billing |
 
-Tambien se pueden pasar como variables de entorno: `GOOGLE_CLIENT_ID`, `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`.
+Tambien se pueden pasar como variables de entorno: `GOOGLE_CLIENT_ID`, `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`, `ALERT_EMAIL`.
 
 ## Comandos utiles
 
@@ -147,6 +149,9 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 - **Elastic Beanstalk**: El servicio en si es gratis. La instancia EC2 `t3.micro` tiene 750 hrs/mes gratuitas (12 meses).
 - **IAM/OIDC**: Sin costo.
 - **Route53**: La Hosted Zone ya existe. Los registros CNAME no tienen costo adicional significativo (solo $0.50/zona hospedada/mes, ya pagado).
+- **CloudWatch Alarms**: 1 billing alarm de 10 gratuitas disponibles.
+- **AWS Budgets**: 1 budget CDK + 1 manual = 2 total (maximo gratuito: 62 budget-days/mes). Un 3er budget costaria $0.02/dia.
+- **SNS**: Email notifications incluidas en las 1000 gratuitas/mes.
 
 **Nota**: AWS Secrets Manager cobra $0.40/secret/mes despues del periodo de prueba de 30 dias. El proyecto usa 2 secrets (credenciales DB + Google OAuth).
 
@@ -163,6 +168,7 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 | `PaHoyEbEnvironmentName` | Nombre del environment Elastic Beanstalk |
 | `PaHoyAwsRegion` | Region AWS donde esta desplegado el stack |
 | `PaHoyApiDomainUrl` | Dominio de la API (api.pahoy.online) |
+| `PaHoyBillingTopicArn` | ARN del SNS Topic de alertas de billing |
 
 ## Estructura del proyecto
 
@@ -176,7 +182,8 @@ pahoy-infra/
       dns.ts              # Route53 CNAME api.pahoy.online
       elastic-beanstalk.ts # EB App, Environment, IAM roles
       github-oidc.ts      # GitHub OIDC Provider + Deploy Role
+      billing.ts            # Billing monitoring (SNS + Budget + Alarm)
       networking.ts       # VPC, subnets
     pahoy-infra-stack.ts  # Stack principal
-  test/             # Tests unitarios (74 tests)
+  test/             # Tests unitarios (99 tests)
 ```
