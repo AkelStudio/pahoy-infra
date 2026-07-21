@@ -88,7 +88,7 @@ export class PaHoyElasticBeanstalkConstruct extends Construct {
     this.environment = new elasticbeanstalk.CfnEnvironment(this, 'Environment', {
       applicationName,
       environmentName,
-      solutionStackName: '64bit Amazon Linux 2023 v4.5.0 running Python 3.12',
+      solutionStackName: '64bit Amazon Linux 2023 v4.13.4 running Python 3.12',
       optionSettings: [
         {
           namespace: 'aws:ec2:vpc',
