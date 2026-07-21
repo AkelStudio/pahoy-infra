@@ -20,8 +20,8 @@ describe('PaHoyNetworkingConstruct', () => {
     template.resourceCountIs('AWS::EC2::NatGateway', 0);
   });
 
-  test('uses exactly 1 AZ — 2 total subnets (1 public + 1 isolated) (Req 1.1)', () => {
-    template.resourceCountIs('AWS::EC2::Subnet', 2);
+  test('uses exactly 2 AZs — 4 total subnets (2 public + 2 isolated) (Req 1.1)', () => {
+    template.resourceCountIs('AWS::EC2::Subnet', 4);
   });
 
   test('creates a public subnet with MapPublicIpOnLaunch true (Req 1.3)', () => {

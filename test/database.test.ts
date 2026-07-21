@@ -24,9 +24,9 @@ describe('PaHoyDatabaseConstruct - development', () => {
     });
   });
 
-  test('uses t3.micro instance type (Req 2.2)', () => {
+  test('uses t4g.micro instance type (Req 2.2)', () => {
     template.hasResourceProperties('AWS::RDS::DBInstance', {
-      DBInstanceClass: 'db.t3.micro',
+      DBInstanceClass: 'db.t4g.micro',
     });
   });
 
@@ -36,9 +36,9 @@ describe('PaHoyDatabaseConstruct - development', () => {
     });
   });
 
-  test('uses GP2 storage type (Req 2.4)', () => {
+  test('uses GP3 storage type (Req 2.4)', () => {
     template.hasResourceProperties('AWS::RDS::DBInstance', {
-      StorageType: 'gp2',
+      StorageType: 'gp3',
     });
   });
 
