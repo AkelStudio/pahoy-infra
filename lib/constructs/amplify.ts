@@ -10,149 +10,395 @@ import { Construct } from 'constructs';
 
 /**
  * Supported SPA framework types for build specification generation.
- * Each framework has specific build output directories and commands.
+ *
+ * Each framework type maps to specific build commands and artifact output directories:
+ *
+ * | Framework  | Build Command                            | Artifact Directory |
+ * |------------|------------------------------------------|--------------------|
+ * | `react`    | `npm run build`                          | `build/`           |
+ * | `vue`      | `npm run build`                          | `dist/`            |
+ * | `angular`  | `npm run build -- --configuration production` | `dist/`       |
+ * | `generic`  | `npm run build`                          | `dist/`            |
+ *
+ * Use `generic` for frameworks not explicitly listed (e.g., Svelte, Solid, Preact).
  */
 export type SpaFramework = 'react' | 'vue' | 'angular' | 'generic';
 
+/**
+ * Configuration properties for the {@link PaHoyAmplifyConstruct}.
+ *
+ * Defines the GitHub source repository, domain/subdomain mapping, build settings,
+ * environment variables, and monitoring configuration for the Amplify-hosted SPA.
+ *
+ * ### Required Environment Variables
+ *
+ * The construct automatically injects the following environment variables into the
+ * Amplify build and runtime environment:
+ *
+ * | Variable                            | Source                       | Description                          |
+ * |-------------------------------------|------------------------------|--------------------------------------|
+ * | `REACT_APP_API_URL`                 | `apiEndpoint` prop           | Backend API URL (default: `https://api.pahoy.online`) |
+ * | `AWS_REGION`                        | CDK stack region             | AWS region for SDK usage             |
+ * | `ENVIRONMENT`                       | `environment` prop           | Deployment environment (`development` or `production`) |
+ * | `REACT_APP_COGNITO_USER_POOL_ID`    | `cognitoUserPoolId` prop     | Cognito User Pool ID (optional)      |
+ * | `REACT_APP_COGNITO_CLIENT_ID`       | `cognitoClientId` prop       | Cognito App Client ID (optional)     |
+ *
+ * Additional custom variables can be passed via the `environmentVariables` property
+ * and will be merged with (and override) the defaults above.
+ *
+ * ### AWS Secrets Manager Requirement
+ *
+ * A secret named `PaHoyGitHubToken` (or the value of `githubTokenSecretName`) must
+ * exist in AWS Secrets Manager containing a GitHub personal access token with:
+ * - Repository read access (contents)
+ * - Webhook create/manage permissions for the target branch
+ *
+ * @example
+ * ```typescript
+ * // Minimal configuration
+ * const amplify = new PaHoyAmplifyConstruct(this, 'Amplify', {
+ *   githubOwner: 'my-org',
+ *   githubRepo: 'my-spa',
+ *   hostedZone: myHostedZone,
+ * });
+ *
+ * // Full configuration with subdomain and Cognito
+ * const amplify = new PaHoyAmplifyConstruct(this, 'Amplify', {
+ *   githubOwner: 'my-org',
+ *   githubRepo: 'my-spa',
+ *   hostedZone: myHostedZone,
+ *   domainName: 'pahoy.online',
+ *   subdomain: 'app',
+ *   branch: 'main',
+ *   environment: 'production',
+ *   framework: 'react',
+ *   apiEndpoint: 'https://api.pahoy.online',
+ *   cognitoUserPoolId: 'us-east-1_xxxxxxx',
+ *   cognitoClientId: 'xxxxxxxxxxxxxxxxxxxxxxxxxx',
+ *   alertEmail: 'ops@example.com',
+ * });
+ * ```
+ */
 export interface PaHoyAmplifyProps {
   /**
-   * GitHub repository owner (organization or username)
+   * GitHub repository owner (organization or username).
+   *
+   * @example 'my-org'
    */
   readonly githubOwner: string;
   
   /**
-   * GitHub repository name
+   * GitHub repository name containing the SPA source code.
+   *
+   * @example 'pahoy-spa'
    */
   readonly githubRepo: string;
   
   /**
-   * Domain name for the SPA (default: 'pahoy.online')
+   * Root domain name for the SPA. Used as the base for subdomain configuration
+   * and Route 53 record creation.
+   *
    * @default 'pahoy.online'
+   * @example 'pahoy.online'
    */
   readonly domainName?: string;
   
   /**
-   * Subdomain prefix (optional, e.g., 'app' for app.pahoy.online)
+   * Subdomain prefix for the SPA (e.g., `'app'` results in `app.pahoy.online`).
+   *
+   * When omitted:
+   * - In `production` environment: the SPA is served from the root domain.
+   * - In `development` environment: defaults to `'dev'` (i.e., `dev.pahoy.online`).
+   *
+   * The subdomain `'api'` is reserved and will throw an error if used.
+   *
+   * @example 'app'
    */
   readonly subdomain?: string;
   
   /**
-   * GitHub branch to monitor (default: 'main')
-   * @default 'main'
+   * GitHub branch to monitor for automatic deployments.
+   *
+   * When omitted, defaults based on the `environment` setting:
+   * - `production` → `'main'`
+   * - `development` → `'develop'`
+   *
+   * @default 'main' (production) or 'develop' (development)
    */
   readonly branch?: string;
   
   /**
-   * Environment (development/production) for configuration overrides
+   * Deployment environment. Controls branch defaults, subdomain defaults,
+   * auto-branch-deletion behavior, and Amplify stage designation.
+   *
    * @default 'production'
    */
   readonly environment?: 'development' | 'production';
   
   /**
-   * Custom environment variables for the SPA build
+   * Custom environment variables to inject into the SPA build.
+   * These are merged with the automatically injected variables
+   * (`REACT_APP_API_URL`, `AWS_REGION`, `ENVIRONMENT`). Custom variables
+   * take precedence over defaults when keys conflict.
+   *
+   * @example { REACT_APP_FEATURE_FLAG: 'true', REACT_APP_ANALYTICS_ID: 'UA-XXXXX' }
    */
   readonly environmentVariables?: Record<string, string>;
   
   /**
-   * Custom build specification (overrides default).
-   * When provided, this takes precedence over the framework-specific default build spec.
+   * Custom Amplify build specification object. When provided, overrides the
+   * framework-specific default build spec entirely.
+   *
+   * Must conform to the Amplify build spec format (version 1).
+   * See: https://docs.aws.amazon.com/amplify/latest/userguide/build-settings.html
    */
   readonly buildSpec?: any;
 
   /**
    * SPA framework type used to select the appropriate default build specification.
+   *
    * Each framework has optimized build commands and artifact directories:
    * - `react`: Uses `build/` as artifact directory
    * - `vue`: Uses `dist/` as artifact directory
    * - `angular`: Uses `dist/` as artifact directory with `--configuration production` flag
    * - `generic`: Uses `dist/` as artifact directory (suitable for most SPA frameworks)
    *
-   * This is ignored when a custom `buildSpec` is provided.
+   * This property is ignored when a custom `buildSpec` is provided.
+   *
    * @default 'generic'
    */
   readonly framework?: SpaFramework;
   
   /**
-   * Reference to existing Route 53 hosted zone
+   * Reference to the existing Route 53 hosted zone where DNS records will be created.
+   * Amplify uses this zone to create A/AAAA (root domain) or CNAME (subdomain) records
+   * and to perform domain ownership verification.
    */
   readonly hostedZone: route53.IHostedZone;
   
   /**
-   * Backend API endpoint URL (default: 'https://api.pahoy.online')
+   * Backend API endpoint URL injected as the `REACT_APP_API_URL` environment variable.
+   *
    * @default 'https://api.pahoy.online'
    */
   readonly apiEndpoint?: string;
 
   /**
    * Name of the AWS Secrets Manager secret containing the GitHub OAuth token.
-   * The secret must grant Amplify read access to the repository and
-   * webhook permissions for the specified branch.
-   * 
+   *
+   * The secret must contain a personal access token (classic or fine-grained) with:
+   * - `repo` scope (classic PAT), OR
+   * - Repository contents read + webhook management permissions (fine-grained PAT)
+   *
    * @default 'PaHoyGitHubToken'
    */
   readonly githubTokenSecretName?: string;
 
   /**
-   * Cognito User Pool ID to inject as environment variable `REACT_APP_COGNITO_USER_POOL_ID`.
-   * When provided along with `cognitoClientId`, allows the SPA to authenticate users
-   * against the specified Cognito User Pool.
+   * Cognito User Pool ID to inject as the `REACT_APP_COGNITO_USER_POOL_ID`
+   * environment variable. Both `cognitoUserPoolId` and `cognitoClientId` must
+   * be provided together for Cognito variables to be injected.
+   *
+   * @example 'us-east-1_AbCdEfGhI'
    */
   readonly cognitoUserPoolId?: string;
 
   /**
-   * Cognito App Client ID to inject as environment variable `REACT_APP_COGNITO_CLIENT_ID`.
-   * When provided along with `cognitoUserPoolId`, allows the SPA to authenticate users
-   * against the specified Cognito User Pool.
+   * Cognito App Client ID to inject as the `REACT_APP_COGNITO_CLIENT_ID`
+   * environment variable. Both `cognitoUserPoolId` and `cognitoClientId` must
+   * be provided together for Cognito variables to be injected.
+   *
+   * @example '1a2b3c4d5e6f7g8h9i0j'
    */
   readonly cognitoClientId?: string;
 
   /**
-   * Email address to receive build failure notifications (Req 8.1).
+   * Email address to receive build failure notifications.
    * When provided, an email subscription is added to the build notifications SNS topic.
+   * The subscriber must confirm the subscription via the verification email sent by AWS.
+   *
+   * @example 'ops-team@example.com'
    */
   readonly alertEmail?: string;
 
   /**
-   * Existing SNS topic to use for build failure notifications (Req 8.1).
-   * When provided, build failure events will be sent to this topic instead of creating a new one.
-   * Useful for integrating with the billing construct's existing notification topic.
+   * Existing SNS topic to use for build failure notifications.
+   * When provided, build failure events will be published to this topic
+   * instead of creating a new one. Useful for consolidating notifications
+   * with the billing construct's existing alert topic.
    */
   readonly notificationTopic?: sns.ITopic;
 }
 
+/**
+ * AWS Amplify Hosting construct for deploying a Single Page Application (SPA)
+ * from a GitHub repository with custom domain integration via Route 53.
+ *
+ * This construct provisions:
+ * - An Amplify Hosting app connected to a GitHub repository via OAuth
+ * - Automatic CI/CD builds triggered by code pushes to the configured branch
+ * - Custom domain with SSL/TLS certificate via ACM and Route 53 DNS records
+ * - SPA routing rules (client-side routing support with fallback to `index.html`)
+ * - Build failure notifications via EventBridge → SNS
+ * - IAM permissions following least-privilege principle
+ * - Cache headers optimized for SPA static assets
+ * - HSTS and security headers
+ *
+ * ### Prerequisites
+ *
+ * 1. **GitHub Token in Secrets Manager**: A secret named `PaHoyGitHubToken`
+ *    (or custom name via `githubTokenSecretName`) must exist with a valid
+ *    GitHub personal access token that has repo read and webhook permissions.
+ *
+ * 2. **Route 53 Hosted Zone**: An existing hosted zone for the target domain
+ *    must be passed via the `hostedZone` prop.
+ *
+ * 3. **GitHub Repository**: The target repository must exist and be accessible
+ *    by the token stored in Secrets Manager.
+ *
+ * ### Environment Variables
+ *
+ * The following variables are automatically injected into the Amplify build environment:
+ *
+ * | Variable                         | Value                                  |
+ * |----------------------------------|----------------------------------------|
+ * | `REACT_APP_API_URL`              | Backend API URL (default: `https://api.pahoy.online`) |
+ * | `AWS_REGION`                     | Stack region (e.g., `us-east-1`)       |
+ * | `ENVIRONMENT`                    | `'production'` or `'development'`      |
+ * | `REACT_APP_COGNITO_USER_POOL_ID` | Cognito Pool ID (when provided)        |
+ * | `REACT_APP_COGNITO_CLIENT_ID`    | Cognito Client ID (when provided)      |
+ *
+ * ### Public Properties (Requirement 6.7)
+ *
+ * The construct exposes the following `public readonly` properties for use by
+ * other constructs and stack outputs:
+ * - {@link app} – The Amplify App resource
+ * - {@link domain} – The Amplify custom domain configuration
+ * - {@link branch} – The deployment branch resource
+ * - {@link fullDomain} – Resolved domain string (e.g., `'app.pahoy.online'`)
+ * - {@link recordTypes} – DNS record types created (`['A', 'AAAA']` or `['CNAME']`)
+ * - {@link buildNotificationTopic} – SNS topic for build failure alerts
+ * - {@link buildFailureRule} – EventBridge rule capturing build failures
+ *
+ * @example
+ * ```typescript
+ * import { PaHoyAmplifyConstruct } from '../lib/constructs/amplify';
+ * import * as route53 from 'aws-cdk-lib/aws-route53';
+ *
+ * // Look up existing hosted zone
+ * const hostedZone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', {
+ *   hostedZoneId: 'Z028586932K1LAHMW95VE',
+ *   zoneName: 'pahoy.online',
+ * });
+ *
+ * // Create the Amplify construct
+ * const amplify = new PaHoyAmplifyConstruct(this, 'Amplify', {
+ *   githubOwner: 'pahoy-org',
+ *   githubRepo: 'pahoy-spa',
+ *   hostedZone,
+ *   environment: 'production',
+ *   framework: 'react',
+ * });
+ *
+ * // Reference public properties in stack outputs
+ * new cdk.CfnOutput(this, 'SpaUrl', { value: `https://${amplify.fullDomain}` });
+ * new cdk.CfnOutput(this, 'AppId', { value: amplify.app.appId });
+ * ```
+ *
+ * @see {@link PaHoyAmplifyProps} for full configuration options
+ */
 export class PaHoyAmplifyConstruct extends Construct {
-  /** The created Amplify application */
+  /**
+   * The created Amplify application resource.
+   *
+   * Use this to reference the Amplify App ID or to add additional branches
+   * and custom rules outside of this construct.
+   *
+   * @example
+   * ```typescript
+   * new cdk.CfnOutput(this, 'AppId', { value: amplify.app.appId });
+   * ```
+   */
   public readonly app: amplify.App;
   
-  /** The custom domain configuration (Req 3.1, 3.2, 3.3, 3.5) */
+  /**
+   * The custom domain configuration linking the Amplify app to Route 53.
+   *
+   * Amplify manages SSL certificate provisioning (via ACM), domain ownership
+   * verification, and DNS record creation through this resource.
+   *
+   * @remarks Satisfies Requirements 3.1, 3.2, 3.3, 3.5
+   */
   public readonly domain: amplify.Domain;
   
-  /** The main deployment branch */
+  /**
+   * The main deployment branch resource.
+   *
+   * Represents the monitored Git branch that triggers automatic builds
+   * when code is pushed. Stage is set to `PRODUCTION` or `DEVELOPMENT`
+   * based on the `environment` prop.
+   */
   public readonly branch: amplify.Branch;
   
-  /** Full domain name for the SPA */
+  /**
+   * Fully qualified domain name for the deployed SPA.
+   *
+   * Resolved from `domainName` and `subdomain` props. Examples:
+   * - Root domain: `'pahoy.online'`
+   * - With subdomain: `'app.pahoy.online'`
+   * - Development default: `'dev.pahoy.online'`
+   */
   public readonly fullDomain: string;
 
   /**
-   * Route 53 record types that Amplify will create for this domain configuration (Req 3.4).
-   * - Root domain (no subdomain prefix): Amplify creates A and AAAA alias records pointing
-   *   to the CloudFront distribution backing the Amplify app.
-   * - Subdomain (e.g., 'dev', 'app'): Amplify creates a CNAME record pointing to the
+   * Route 53 record types that Amplify creates for this domain configuration.
+   *
+   * - Root domain (no subdomain): `['A', 'AAAA']` – alias records pointing to
+   *   the CloudFront distribution (CNAME not allowed at zone apex per RFC 1034).
+   * - Subdomain (e.g., `'app'`): `['CNAME']` – canonical name pointing to the
    *   Amplify distribution URL.
+   *
+   * @remarks Satisfies Requirement 3.4
    */
   public readonly recordTypes: ('A' | 'AAAA' | 'CNAME')[];
 
   /**
-   * SNS topic for Amplify build failure notifications (Req 8.1).
-   * Build failure events from EventBridge are sent to this topic.
+   * SNS topic for Amplify build failure notifications.
+   *
+   * Build failure events from EventBridge are published to this topic.
+   * Subscribe additional endpoints (Lambda, SQS, HTTP) for custom alerting.
+   *
+   * @remarks Satisfies Requirement 8.1
    */
   public readonly buildNotificationTopic: sns.ITopic;
 
   /**
-   * EventBridge rule that captures Amplify build failure events (Req 8.1).
+   * EventBridge rule capturing Amplify build failure events.
+   *
+   * Matches events with source `aws.amplify` and `jobStatus: FAILED`.
+   * The default target is {@link buildNotificationTopic}.
+   *
+   * @remarks Satisfies Requirement 8.1
    */
   public readonly buildFailureRule: events.Rule;
 
+  /**
+   * Creates a new PaHoyAmplifyConstruct.
+   *
+   * Validates required properties, provisions the Amplify app with GitHub integration,
+   * configures the custom domain with Route 53, sets up SPA routing rules, and
+   * establishes build failure monitoring.
+   *
+   * @param scope - The CDK construct scope (typically the stack or a parent construct)
+   * @param id - Unique construct identifier within the scope
+   * @param props - Configuration properties (see {@link PaHoyAmplifyProps})
+   *
+   * @throws Error if `githubOwner` is empty or missing
+   * @throws Error if `githubRepo` is empty or missing
+   * @throws Error if `hostedZone` is not provided
+   * @throws Error if `subdomain` is `'api'` (reserved for the backend service)
+   * @throws Error if `subdomain` is not a valid DNS label (RFC 1035)
+   */
   constructor(scope: Construct, id: string, props: PaHoyAmplifyProps) {
     super(scope, id);
 
@@ -426,9 +672,15 @@ export class PaHoyAmplifyConstruct extends Construct {
   }
 
   /**
-   * Build environment variables for the SPA.
-   * Injects base variables (API URL, region, environment), optional Cognito variables,
-   * and merges with custom variables (custom vars take precedence over defaults).
+   * Builds the complete set of environment variables for the SPA build process.
+   *
+   * Merges variables in the following precedence order (highest last):
+   * 1. Base variables: `REACT_APP_API_URL`, `AWS_REGION`, `ENVIRONMENT`
+   * 2. Cognito variables (when both `cognitoUserPoolId` and `cognitoClientId` are provided)
+   * 3. Custom variables from `props.environmentVariables` (highest precedence)
+   *
+   * @param props - The construct properties containing API endpoint, Cognito config, and custom vars
+   * @returns Merged record of all environment variables for the Amplify build
    */
   private buildEnvironmentVariables(props: PaHoyAmplifyProps): Record<string, string> {
     const baseVars: Record<string, string> = {
