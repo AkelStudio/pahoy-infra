@@ -50,6 +50,49 @@
         "chatSessionId": "sess_5304bb2c-9ef9-4b7a-b6b4-89ea7ffb40a9",
         "timestamp": 1784609589511
       }
+    ],
+    "4.1 Crear `test/dns.test.ts` con tests de CDK Assertions para el construct aislado": [
+      {
+        "executionId": "432237c8-0810-4616-ad08-9316ef6569d0",
+        "chatSessionId": "sess_4d5c30b8-d4eb-4556-984b-c0f36186d861",
+        "timestamp": 1784609828483
+      },
+      {
+        "executionId": "432237c8-0810-4616-ad08-9316ef6569d0",
+        "chatSessionId": "sess_4d5c30b8-d4eb-4556-984b-c0f36186d861",
+        "timestamp": 1784609948371
+      }
+    ],
+    "4. Escribir tests unitarios para el construct DNS": [
+      {
+        "executionId": "432237c8-0810-4616-ad08-9316ef6569d0",
+        "chatSessionId": "sess_4d5c30b8-d4eb-4556-984b-c0f36186d861",
+        "timestamp": 1784609948402
+      }
+    ],
+    "4.2 Escribir test de integración verificando CfnOutput en el stack completo": [
+      {
+        "executionId": "ddc420ea-065a-4dcc-b136-9c346dfc9ab9",
+        "chatSessionId": "sess_91f61643-4790-415e-9d4a-090d6ffaa76f",
+        "timestamp": 1784609973674
+      },
+      {
+        "executionId": "ddc420ea-065a-4dcc-b136-9c346dfc9ab9",
+        "chatSessionId": "sess_91f61643-4790-415e-9d4a-090d6ffaa76f",
+        "timestamp": 1784610031653
+      }
+    ],
+    "5. Checkpoint final - Verificar que todos los tests pasan": [
+      {
+        "executionId": "a7c76c3a-4566-4b28-968e-314ce52c5c03",
+        "chatSessionId": "sess_7b6fa28a-e615-4fb5-8f1f-0b893bdf0c4a",
+        "timestamp": 1784610044940
+      },
+      {
+        "executionId": "a7c76c3a-4566-4b28-968e-314ce52c5c03",
+        "chatSessionId": "sess_7b6fa28a-e615-4fb5-8f1f-0b893bdf0c4a",
+        "timestamp": 1784610073434
+      }
     ]
   }
 }

@@ -27,8 +27,8 @@ Implementación del construct `PaHoyDnsConstruct` que importa la Hosted Zone exi
 - [x] 3. Checkpoint - Verificar que el proyecto compila correctamente
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Escribir tests unitarios para el construct DNS
-  - [ ] 4.1 Crear `test/dns.test.ts` con tests de CDK Assertions para el construct aislado
+- [x] 4. Escribir tests unitarios para el construct DNS
+  - [x] 4.1 Crear `test/dns.test.ts` con tests de CDK Assertions para el construct aislado
     - Crear test setup con `beforeAll` que instancie `PaHoyDnsConstruct` en un stack de prueba con `environmentUrl` de ejemplo
     - Test: no se crea un recurso `AWS::Route53::HostedZone` (valida importación, no creación)
     - Test: se crea un `AWS::Route53::RecordSet` de tipo `CNAME`
@@ -40,13 +40,13 @@ Implementación del construct `PaHoyDnsConstruct` que importa la Hosted Zone exi
     - Test: las propiedades `hostedZone` y `cnameRecord` son accesibles en la instancia del construct
     - _Requisitos: 1.1, 1.2, 1.3, 2.1, 2.3, 2.5, 4.6, 4.7_
 
-  - [ ]* 4.2 Escribir test de integración verificando CfnOutput en el stack completo
+  - [x] 4.2 Escribir test de integración verificando CfnOutput en el stack completo
     - Agregar en `test/dns.test.ts` (o `test/stack.test.ts`) un test que instancie `PaHoyInfraStack` completo
     - Verificar que el template generado contiene un `Output` con logical ID `PaHoyApiDomainUrl` y valor `api.pahoy.online`
     - Verificar que el stack completo sintetiza sin errores con el construct DNS integrado
     - _Requisitos: 3.1, 3.3_
 
-- [ ] 5. Checkpoint final - Verificar que todos los tests pasan
+- [x] 5. Checkpoint final - Verificar que todos los tests pasan
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notas
