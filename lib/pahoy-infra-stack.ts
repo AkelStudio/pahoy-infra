@@ -4,6 +4,7 @@ import { PaHoyNetworkingConstruct } from './constructs/networking';
 import { PaHoyDatabaseConstruct } from './constructs/database';
 import { PaHoyAuthConstruct } from './constructs/auth';
 import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
+import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
@@ -19,6 +20,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly database: PaHoyDatabaseConstruct;
   public readonly auth: PaHoyAuthConstruct;
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
+  public readonly dns: PaHoyDnsConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
 
   constructor(scope: Construct, id: string, props: PaHoyInfraStackProps) {
@@ -71,6 +73,10 @@ export class PaHoyInfraStack extends cdk.Stack {
       dbSecret: this.database.secret!,
     });
 
+    this.dns = new PaHoyDnsConstruct(this, 'Dns', {
+      environmentUrl: this.elasticBeanstalk.environment.attrEndpointUrl,
+    });
+
     this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
@@ -110,6 +116,10 @@ export class PaHoyInfraStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'PaHoyAwsRegion', {
       value: this.region,
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyApiDomainUrl', {
+      value: 'api.pahoy.online',
     });
   }
 }
