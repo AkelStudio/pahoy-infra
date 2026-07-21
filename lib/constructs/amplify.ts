@@ -833,15 +833,9 @@ export class PaHoyAmplifyConstruct extends Construct {
       status: amplify.RedirectStatus.NOT_FOUND_REWRITE,
     });
 
-    // Custom 403 handling - when CloudFront returns a 403 Forbidden (e.g., direct access
-    // to a path that maps to a directory or restricted resource), rewrite to serve the SPA
-    // for client-side handling (Req 10.3).
-    this.app.addCustomRule({
-      source: '/<*>',
-      target: '/index.html',
-      status: '404-200' as unknown as amplify.RedirectStatus,
-      condition: '403',
-    });
+    // Note: 403 handling is covered by the catch-all NOT_FOUND_REWRITE rule above.
+    // Amplify's custom rules 'condition' field only supports country-code geo-restrictions,
+    // not HTTP status codes. CloudFront 403s are handled client-side by the SPA router.
   }
 
   /**
