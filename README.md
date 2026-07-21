@@ -13,6 +13,7 @@ El stack despliega los siguientes recursos:
 | Autenticacion | `PaHoyAuthConstruct` | Cognito User Pool con Google como Social Provider nativo |
 | Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro en subnet publica |
 | GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + IAM Role para deploys desde GitHub Actions sin credenciales estaticas |
+| DNS | `PaHoyDnsConstruct` | Registro CNAME `api.pahoy.online` → endpoint Elastic Beanstalk, Hosted Zone importada (Route53) |
 
 ## Prerequisitos
 
@@ -21,6 +22,7 @@ El stack despliega los siguientes recursos:
 - Cuenta AWS con credenciales configuradas
 - Un secret en AWS Secrets Manager llamado `PaHoyGoogleOAuthSecret` con el client secret de Google OAuth
 - Repositorio de GitHub configurado (org/repo) para deployments via GitHub Actions
+- Una Hosted Zone existente en Route53 para `pahoy.online` (ID: `Z028586932K1LAHMW95VE`)
 
 ## Configuracion de Google OAuth
 
@@ -144,6 +146,7 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 - **Storage**: gp3 ofrece mejor rendimiento base (3,000 IOPS) al mismo precio que gp2.
 - **Elastic Beanstalk**: El servicio en si es gratis. La instancia EC2 `t3.micro` tiene 750 hrs/mes gratuitas (12 meses).
 - **IAM/OIDC**: Sin costo.
+- **Route53**: La Hosted Zone ya existe. Los registros CNAME no tienen costo adicional significativo (solo $0.50/zona hospedada/mes, ya pagado).
 
 **Nota**: AWS Secrets Manager cobra $0.40/secret/mes despues del periodo de prueba de 30 dias. El proyecto usa 2 secrets (credenciales DB + Google OAuth).
 
@@ -159,6 +162,7 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 | `PaHoyEbApplicationName` | Nombre de la aplicacion Elastic Beanstalk |
 | `PaHoyEbEnvironmentName` | Nombre del environment Elastic Beanstalk |
 | `PaHoyAwsRegion` | Region AWS donde esta desplegado el stack |
+| `PaHoyApiDomainUrl` | Dominio de la API (api.pahoy.online) |
 
 ## Estructura del proyecto
 
@@ -169,9 +173,10 @@ pahoy-infra/
     constructs/
       auth.ts             # Cognito + Google Social Provider
       database.ts         # RDS PostgreSQL
+      dns.ts              # Route53 CNAME api.pahoy.online
       elastic-beanstalk.ts # EB App, Environment, IAM roles
       github-oidc.ts      # GitHub OIDC Provider + Deploy Role
       networking.ts       # VPC, subnets
     pahoy-infra-stack.ts  # Stack principal
-  test/             # Tests unitarios (63 tests)
+  test/             # Tests unitarios (74 tests)
 ```
