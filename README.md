@@ -67,6 +67,9 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}  # Output PaHoyGitHubActionsRoleArn
           aws-region: us-east-1
 
+      - name: Create deployment package
+        run: zip -r deploy.zip . -x '*.git*' '__pycache__/*' '*.pyc' '.env'
+
       - name: Deploy to EB
         uses: einaregilsson/beanstalk-deploy@v22
         with:
