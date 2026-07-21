@@ -9,6 +9,7 @@ const googleClientId = app.node.tryGetContext('googleClientId') ?? process.env.G
 const githubOrg = app.node.tryGetContext('githubOrg') ?? process.env.GITHUB_ORG ?? '';
 const githubRepo = app.node.tryGetContext('githubRepo') ?? process.env.GITHUB_REPO ?? '';
 const githubBranch = app.node.tryGetContext('githubBranch') ?? process.env.GITHUB_BRANCH;
+const alertEmail = app.node.tryGetContext('alertEmail') ?? process.env.ALERT_EMAIL ?? '';
 
 new PaHoyInfraStack(app, 'PaHoyInfraStack', {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
@@ -17,4 +18,5 @@ new PaHoyInfraStack(app, 'PaHoyInfraStack', {
   githubOrg,
   githubRepo,
   githubBranch,
+  alertEmail,
 });

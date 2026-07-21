@@ -6,6 +6,7 @@ import { PaHoyAuthConstruct } from './constructs/auth';
 import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
 import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
+import { PaHoyBillingConstruct } from './constructs/billing';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
@@ -13,6 +14,7 @@ export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly githubOrg: string;
   readonly githubRepo: string;
   readonly githubBranch?: string;  // default: 'main'
+  readonly alertEmail: string;
 }
 
 export class PaHoyInfraStack extends cdk.Stack {
@@ -22,6 +24,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
+  public readonly billing: PaHoyBillingConstruct;
 
   constructor(scope: Construct, id: string, props: PaHoyInfraStackProps) {
     super(scope, id, props);
@@ -85,7 +88,16 @@ export class PaHoyInfraStack extends cdk.Stack {
       ebEnvironmentName: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
     });
 
+    // Billing monitoring
+    this.billing = new PaHoyBillingConstruct(this, 'Billing', {
+      alertEmail: props.alertEmail,
+    });
+
     // CfnOutputs
+    new cdk.CfnOutput(this, 'PaHoyBillingTopicArn', {
+      value: this.billing.topic.topicArn,
+    });
+
     new cdk.CfnOutput(this, 'PaHoyDbSecretName', {
       value: this.database.secret?.secretName ?? 'No secret found',
     });
