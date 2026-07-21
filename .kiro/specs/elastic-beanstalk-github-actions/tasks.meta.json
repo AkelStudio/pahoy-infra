@@ -1,0 +1,855 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Create `lib/constructs/elastic-beanstalk.ts` with the `PaHoyElasticBeanstalkProps` interface and `PaHoyElasticBeanstalkConstruct` class scaffold": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059384
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601072185
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601213129
+      }
+    ],
+    "Create a Security Group for EB instances in the VPC": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059450
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601217808
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601266684
+      }
+    ],
+    "Add ingress rule on `dbSecurityGroup` allowing TCP port 5432 from the EB security group": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059487
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601428574
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601471837
+      }
+    ],
+    "Create an IAM role for EB instances trusted by `ec2.amazonaws.com`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059521
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601476926
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601507866
+      }
+    ],
+    "Attach `AWSElasticBeanstalkWebTier` and `AWSElasticBeanstalkWorkerTier` managed policies": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059553
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601694728
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601952340
+      }
+    ],
+    "Add inline policy granting `secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret` scoped to `dbSecret.secretArn`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059593
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601956287
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601992201
+      }
+    ],
+    "Create a `CfnInstanceProfile` referencing the instance role": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059641
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602010308
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602240170
+      }
+    ],
+    "Create an IAM service role trusted by `elasticbeanstalk.amazonaws.com`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059698
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602244837
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602289607
+      }
+    ],
+    "Attach `AWSElasticBeanstalkEnhancedHealth` and `AWSElasticBeanstalkManagedUpdatesCustomerRolePolicy` managed policies": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059738
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602310370
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602421070
+      }
+    ],
+    "Create a `CfnApplication` with configurable application name (default: `'pahoy-app'`)": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059771
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602426768
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602463471
+      }
+    ],
+    "Create a `CfnEnvironment` with option settings: VPC ID, public subnets, `AssociatePublicIpAddress=true`, `t3.micro`, `SingleInstance`, security group, instance profile, service role": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059804
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602520623
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602656083
+      }
+    ],
+    "Set the solution stack to 64bit Amazon Linux 2023 Python 3 platform": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059845
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602661001
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602665850
+      }
+    ],
+    "Expose public properties: `application`, `environment`, `instanceSecurityGroup`, `instanceProfile`, `serviceRole`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059886
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602670238
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602675195
+      }
+    ],
+    "Create `lib/constructs/github-oidc.ts` with the `PaHoyGitHubOidcProps` interface and `PaHoyGitHubOidcConstruct` class scaffold": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059921
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602680819
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602750182
+      }
+    ],
+    "Create `iam.OpenIdConnectProvider` with URL `https://token.actions.githubusercontent.com`, client IDs `['sts.amazonaws.com']`, and GitHub OIDC thumbprint": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601059974
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602754903
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602805938
+      }
+    ],
+    "Create IAM role with `OpenIdConnectPrincipal` trust policy": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060034
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784602893031
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603225933
+      }
+    ],
+    "Add `StringEquals` condition on `aud` = `sts.amazonaws.com`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060067
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603230517
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603235322
+      }
+    ],
+    "Add `StringLike` condition on `sub` matching `repo:{org}/{repo}:ref:refs/heads/{branch}`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060098
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603240018
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603245030
+      }
+    ],
+    "Attach inline policy with EB actions (`CreateApplicationVersion`, `UpdateEnvironment`, `DescribeEnvironments`, `DescribeApplicationVersions`, `DescribeEvents`) scoped to the application/environment resources": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060138
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603249949
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603254593
+      }
+    ],
+    "Attach inline policy with S3 actions (`PutObject`, `GetObject`, `GetBucketLocation`) on the EB bucket": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060173
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603259445
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603264096
+      }
+    ],
+    "Expose public properties: `oidcProvider`, `deployRole`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060205
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603268994
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603274696
+      }
+    ],
+    "Extend `PaHoyInfraStackProps` with `githubOrg: string`, `githubRepo: string`, `githubBranch?: string`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060278
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603279997
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603508590
+      }
+    ],
+    "Add validation: throw if `githubOrg` or `githubRepo` is missing/empty": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060309
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603513847
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603518443
+      }
+    ],
+    "Import and instantiate `PaHoyElasticBeanstalkConstruct` passing VPC, RDS security group, and DB secret": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060346
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603523029
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603528900
+      }
+    ],
+    "Import and instantiate `PaHoyGitHubOidcConstruct` passing GitHub config and EB app/env names": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060384
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603533552
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603539446
+      }
+    ],
+    "Add `CfnOutput` for GitHub Actions role ARN": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060415
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603546285
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603551396
+      }
+    ],
+    "Add `CfnOutput` for EB application name": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060446
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603556796
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603561348
+      }
+    ],
+    "Add `CfnOutput` for EB environment name": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060484
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603569920
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603575217
+      }
+    ],
+    "Add `CfnOutput` for AWS region": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060517
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603581481
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603586718
+      }
+    ],
+    "Read `githubOrg` from CDK context / env var in `bin/pahoy-infra.ts`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060547
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603593395
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603600406
+      }
+    ],
+    "Read `githubRepo` from CDK context / env var": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060587
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603604900
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603611250
+      }
+    ],
+    "Read `githubBranch` from CDK context (optional, default `'main'`)": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060621
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603616552
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603621765
+      }
+    ],
+    "Pass new values as stack props": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060652
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603626716
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603631516
+      }
+    ],
+    "Create `test/elastic-beanstalk.test.ts`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060720
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603636830
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603721206
+      }
+    ],
+    "Test EB Application and Environment resources exist": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060757
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603725982
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603731959
+      }
+    ],
+    "Test security group and RDS ingress rule on port 5432": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060795
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603737160
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603743776
+      }
+    ],
+    "Test instance profile with managed policies and Secrets Manager access": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060833
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603750945
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603756340
+      }
+    ],
+    "Test service role with correct managed policies": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060868
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603761816
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603767356
+      }
+    ],
+    "Test environment uses `t3.micro` and `SingleInstance`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060901
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603772608
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603779642
+      }
+    ],
+    "Create `test/github-oidc.test.ts`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060937
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603786242
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603864825
+      }
+    ],
+    "Test OIDC provider with correct URL and client IDs": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601060971
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603871077
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603880769
+      }
+    ],
+    "Test deploy role trust policy with sub condition": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061005
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603887848
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603893243
+      }
+    ],
+    "Test deploy role EB and S3 permissions": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061047
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603898891
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603905039
+      }
+    ],
+    "Test default branch pattern when not specified": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061087
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603910949
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603915946
+      }
+    ],
+    "Update `test/stack.test.ts` to pass new props (`githubOrg`, `githubRepo`)": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061120
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603921559
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784603996829
+      }
+    ],
+    "Test CfnOutputs exist (role ARN, app name, env name, region)": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061151
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604003495
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604008872
+      }
+    ],
+    "Test synthesis throws on missing `githubOrg`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061188
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604014550
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604019383
+      }
+    ],
+    "Test synthesis throws on missing `githubRepo`": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061221
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604024856
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604029395
+      }
+    ],
+    "Run `npm run build` — no compilation errors": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061258
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604035052
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604084036
+      }
+    ],
+    "Run `npm test` — all tests pass": [
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784601061333
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604089479
+      },
+      {
+        "executionId": "f3ae4654-0f65-49ae-8eea-a572c3aab39d",
+        "chatSessionId": "sess_94679a66-7bbe-4533-826a-b9a2bf7c60d0",
+        "timestamp": 1784604094625
+      }
+    ]
+  }
+}
