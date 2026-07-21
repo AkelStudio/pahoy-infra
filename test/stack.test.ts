@@ -85,6 +85,25 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     const outputKeys = Object.keys(outputs);
     expect(outputKeys.some((key) => key.includes('PaHoyAwsRegion'))).toBe(true);
   });
+
+  test('CfnOutput PaHoyApiDomainUrl is present (Req 3.1)', () => {
+    const outputs = template.findOutputs('*');
+    const outputKeys = Object.keys(outputs);
+    expect(outputKeys.some((key) => key.includes('PaHoyApiDomainUrl'))).toBe(true);
+  });
+
+  test('CfnOutput PaHoyApiDomainUrl has value api.pahoy.online (Req 3.3)', () => {
+    const outputs = template.findOutputs('*');
+    const outputEntry = Object.entries(outputs).find(([key]) => key.includes('PaHoyApiDomainUrl'));
+    expect(outputEntry).toBeDefined();
+    expect(outputEntry![1].Value).toBe('api.pahoy.online');
+  });
+
+  test('stack includes AWS::Route53::RecordSet resource (DNS construct integration)', () => {
+    template.hasResourceProperties('AWS::Route53::RecordSet', {
+      Type: 'CNAME',
+    });
+  });
 });
 
 describe('PaHoyInfraStack - Validation', () => {
