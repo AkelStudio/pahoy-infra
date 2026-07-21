@@ -685,7 +685,7 @@ export class PaHoyAmplifyConstruct extends Construct {
   private buildEnvironmentVariables(props: PaHoyAmplifyProps): Record<string, string> {
     const baseVars: Record<string, string> = {
       REACT_APP_API_URL: props.apiEndpoint || 'https://api.pahoy.online',
-      AWS_REGION: cdk.Stack.of(this).region,
+      REACT_APP_AWS_REGION: cdk.Stack.of(this).region,
       ENVIRONMENT: props.environment || 'production',
     };
 
