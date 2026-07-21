@@ -11,6 +11,8 @@ El stack despliega los siguientes recursos:
 | VPC | `PaHoyNetworkingConstruct` | VPC con 1 AZ, subnets publica e isolada, sin NAT Gateway |
 | Base de datos | `PaHoyDatabaseConstruct` | PostgreSQL 18.3 en RDS (db.t4g.micro, 20GB gp3) |
 | Autenticacion | `PaHoyAuthConstruct` | Cognito User Pool con Google como Social Provider nativo |
+| Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro en subnet publica |
+| GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + IAM Role para deploys desde GitHub Actions sin credenciales estaticas |
 
 ## Prerequisitos
 
@@ -18,6 +20,7 @@ El stack despliega los siguientes recursos:
 - AWS CDK CLI (`npm install -g aws-cdk`)
 - Cuenta AWS con credenciales configuradas
 - Un secret en AWS Secrets Manager llamado `PaHoyGoogleOAuthSecret` con el client secret de Google OAuth
+- Repositorio de GitHub configurado (org/repo) para deployments via GitHub Actions
 
 ## Configuracion de Google OAuth
 
@@ -33,6 +36,58 @@ aws secretsmanager create-secret \
   --secret-string "TU_GOOGLE_CLIENT_SECRET"
 ```
 
+## Configuracion de GitHub Actions
+
+Este stack crea un IAM OIDC Provider y un Role que permite a GitHub Actions hacer deploy a Elastic Beanstalk sin credenciales estaticas.
+
+### Uso en el repositorio de la app
+
+En tu repositorio de Django, configura el workflow asi:
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy to Elastic Beanstalk
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}  # Output PaHoyGitHubActionsRoleArn
+          aws-region: us-east-1
+
+      - name: Deploy to EB
+        uses: einaregilsson/beanstalk-deploy@v22
+        with:
+          aws_access_key: ${{ env.AWS_ACCESS_KEY_ID }}
+          aws_secret_key: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          aws_session_token: ${{ env.AWS_SESSION_TOKEN }}
+          application_name: pahoy-app
+          environment_name: pahoy-env
+          region: us-east-1
+          version_label: ${{ github.sha }}
+          deployment_package: deploy.zip
+```
+
+### Variables requeridas en GitHub
+
+Configura estos secrets en tu repositorio de la app (Settings > Secrets and variables > Actions):
+
+| Secret | Valor | Descripcion |
+|--------|-------|-------------|
+| `AWS_ROLE_ARN` | Output `PaHoyGitHubActionsRoleArn` del stack | ARN del role que GitHub asume via OIDC |
+
 ## Despliegue
 
 ```bash
@@ -40,14 +95,29 @@ aws secretsmanager create-secret \
 npm install
 
 # Sintetizar el template (verificar antes de desplegar)
-npx cdk synth --context googleClientId=TU_GOOGLE_CLIENT_ID
+npx cdk synth -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO
 
 # Desplegar
-npx cdk deploy --context googleClientId=TU_GOOGLE_CLIENT_ID
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO
 
 # Para produccion
-npx cdk deploy --context googleClientId=TU_GOOGLE_CLIENT_ID --context env=production
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c env=production
+
+# Branch diferente a main
+npx cdk deploy -c googleClientId=TU_GOOGLE_CLIENT_ID -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c githubBranch=develop
 ```
+
+## Parametros de contexto
+
+| Parametro | Requerido | Default | Descripcion |
+|-----------|-----------|---------|-------------|
+| `googleClientId` | Si | - | Client ID de Google OAuth |
+| `githubOrg` | Si | - | Organizacion o usuario de GitHub |
+| `githubRepo` | Si | - | Nombre del repositorio que hara deploy |
+| `githubBranch` | No | `main` | Branch autorizado para deploy |
+| `env` | No | `development` | Ambiente (`development` o `production`) |
+
+Tambien se pueden pasar como variables de entorno: `GOOGLE_CLIENT_ID`, `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`.
 
 ## Comandos utiles
 
@@ -69,6 +139,8 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 - **VPC**: Sin NAT Gateways (que no tienen free tier y cuestan ~$32/mes cada uno).
 - **Networking**: Una sola AZ para minimizar recursos.
 - **Storage**: gp3 ofrece mejor rendimiento base (3,000 IOPS) al mismo precio que gp2.
+- **Elastic Beanstalk**: El servicio en si es gratis. La instancia EC2 `t3.micro` tiene 750 hrs/mes gratuitas (12 meses).
+- **IAM/OIDC**: Sin costo.
 
 **Nota**: AWS Secrets Manager cobra $0.40/secret/mes despues del periodo de prueba de 30 dias. El proyecto usa 2 secrets (credenciales DB + Google OAuth).
 
@@ -80,6 +152,10 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 | `PaHoyUserPoolId` | ID del User Pool de Cognito |
 | `PaHoyUserPoolClientId` | ID del App Client de Cognito |
 | `PaHoyLoginDomainUrl` | Dominio de login de Cognito |
+| `PaHoyGitHubActionsRoleArn` | ARN del IAM Role para GitHub Actions |
+| `PaHoyEbApplicationName` | Nombre de la aplicacion Elastic Beanstalk |
+| `PaHoyEbEnvironmentName` | Nombre del environment Elastic Beanstalk |
+| `PaHoyAwsRegion` | Region AWS donde esta desplegado el stack |
 
 ## Estructura del proyecto
 
@@ -88,9 +164,11 @@ pahoy-infra/
   bin/              # Entry point del CDK App
   lib/
     constructs/
-      auth.ts       # Cognito + Google Social Provider
-      database.ts   # RDS PostgreSQL
-      networking.ts # VPC, subnets
+      auth.ts             # Cognito + Google Social Provider
+      database.ts         # RDS PostgreSQL
+      elastic-beanstalk.ts # EB App, Environment, IAM roles
+      github-oidc.ts      # GitHub OIDC Provider + Deploy Role
+      networking.ts       # VPC, subnets
     pahoy-infra-stack.ts  # Stack principal
-  test/             # Tests unitarios
+  test/             # Tests unitarios (63 tests)
 ```

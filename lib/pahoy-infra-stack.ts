@@ -3,16 +3,23 @@ import { Construct } from 'constructs';
 import { PaHoyNetworkingConstruct } from './constructs/networking';
 import { PaHoyDatabaseConstruct } from './constructs/database';
 import { PaHoyAuthConstruct } from './constructs/auth';
+import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
+import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
   readonly googleClientId: string;
+  readonly githubOrg: string;
+  readonly githubRepo: string;
+  readonly githubBranch?: string;  // default: 'main'
 }
 
 export class PaHoyInfraStack extends cdk.Stack {
   public readonly networking: PaHoyNetworkingConstruct;
   public readonly database: PaHoyDatabaseConstruct;
   public readonly auth: PaHoyAuthConstruct;
+  public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
+  public readonly githubOidc: PaHoyGitHubOidcConstruct;
 
   constructor(scope: Construct, id: string, props: PaHoyInfraStackProps) {
     super(scope, id, props);
@@ -27,6 +34,16 @@ export class PaHoyInfraStack extends cdk.Stack {
     // Validar googleClientId
     if (!props.googleClientId || props.googleClientId.trim() === '') {
       throw new Error('googleClientId es requerido');
+    }
+
+    // Validar githubOrg
+    if (!props.githubOrg || props.githubOrg.trim() === '') {
+      throw new Error('githubOrg es requerido');
+    }
+
+    // Validar githubRepo
+    if (!props.githubRepo || props.githubRepo.trim() === '') {
+      throw new Error('githubRepo es requerido');
     }
 
     // Leer Google client secret desde Secrets Manager
@@ -48,6 +65,20 @@ export class PaHoyInfraStack extends cdk.Stack {
       googleClientSecret,
     });
 
+    this.elasticBeanstalk = new PaHoyElasticBeanstalkConstruct(this, 'ElasticBeanstalk', {
+      vpc: this.networking.vpc,
+      dbSecurityGroup: this.database.instance.connections.securityGroups[0],
+      dbSecret: this.database.secret!,
+    });
+
+    this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
+      githubOrg: props.githubOrg,
+      githubRepo: props.githubRepo,
+      githubBranchPattern: props.githubBranch,
+      ebApplicationName: this.elasticBeanstalk.application.applicationName ?? 'pahoy-app',
+      ebEnvironmentName: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
+    });
+
     // CfnOutputs
     new cdk.CfnOutput(this, 'PaHoyDbSecretName', {
       value: this.database.secret?.secretName ?? 'No secret found',
@@ -63,6 +94,22 @@ export class PaHoyInfraStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'PaHoyLoginDomainUrl', {
       value: this.auth.domain.domainName,
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyGitHubActionsRoleArn', {
+      value: this.githubOidc.deployRole.roleArn,
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyEbApplicationName', {
+      value: this.elasticBeanstalk.application.applicationName ?? 'pahoy-app',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyEbEnvironmentName', {
+      value: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyAwsRegion', {
+      value: this.region,
     });
   }
 }
