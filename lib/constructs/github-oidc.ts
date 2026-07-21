@@ -8,11 +8,18 @@ export interface PaHoyGitHubOidcProps {
   readonly githubBranchPattern?: string;  // default: 'main'
   readonly ebApplicationName: string;
   readonly ebEnvironmentName: string;
+  /** Frontend repo name (e.g. 'pahoy-front') for SPA deploy role */
+  readonly githubFrontendRepo?: string;
+  /** S3 bucket ARN for SPA static assets (needed for frontend deploy role) */
+  readonly spaBucketArn?: string;
+  /** CloudFront distribution ARN (needed for frontend cache invalidation) */
+  readonly cloudFrontDistributionArn?: string;
 }
 
 export class PaHoyGitHubOidcConstruct extends Construct {
   public readonly oidcProvider: iam.OpenIdConnectProvider;
   public readonly deployRole: iam.Role;
+  public readonly frontendDeployRole?: iam.Role;
 
   constructor(scope: Construct, id: string, props: PaHoyGitHubOidcProps) {
     super(scope, id);
@@ -23,7 +30,7 @@ export class PaHoyGitHubOidcConstruct extends Construct {
       thumbprints: ['6938fd4d98bab03faadb97b34396831e3780aea1'],
     });
 
-    // Deploy role with OIDC trust policy
+    // Backend deploy role with OIDC trust policy
     const branchPattern = props.githubBranchPattern ?? 'main';
 
     this.deployRole = new iam.Role(this, 'GitHubActionsDeployRole', {
@@ -35,7 +42,7 @@ export class PaHoyGitHubOidcConstruct extends Construct {
           'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}/${props.githubRepo}:ref:refs/heads/${branchPattern}`,
         },
       }),
-      description: 'IAM role for GitHub Actions to deploy to Elastic Beanstalk',
+      description: 'IAM role for GitHub Actions to deploy backend to Elastic Beanstalk',
     });
 
     const stack = cdk.Stack.of(this);
@@ -68,5 +75,47 @@ export class PaHoyGitHubOidcConstruct extends Construct {
         `arn:aws:s3:::elasticbeanstalk-${stack.region}-${stack.account}/*`,
       ],
     }));
+
+    // Frontend deploy role (pahoy-front → S3 + CloudFront)
+    if (props.githubFrontendRepo && props.spaBucketArn) {
+      this.frontendDeployRole = new iam.Role(this, 'GitHubActionsFrontendDeployRole', {
+        assumedBy: new iam.OpenIdConnectPrincipal(this.oidcProvider, {
+          'StringEquals': {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+          },
+          'StringLike': {
+            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}/${props.githubFrontendRepo}:ref:refs/heads/${branchPattern}`,
+          },
+        }),
+        description: 'IAM role for GitHub Actions to deploy frontend to S3 + CloudFront',
+      });
+
+      // S3 permissions for SPA deploy (aws s3 sync)
+      this.frontendDeployRole.addToPolicy(new iam.PolicyStatement({
+        actions: [
+          's3:PutObject',
+          's3:GetObject',
+          's3:DeleteObject',
+          's3:ListBucket',
+          's3:GetBucketLocation',
+        ],
+        resources: [
+          props.spaBucketArn,
+          `${props.spaBucketArn}/*`,
+        ],
+      }));
+
+      // CloudFront invalidation permissions
+      if (props.cloudFrontDistributionArn) {
+        this.frontendDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: [
+            'cloudfront:CreateInvalidation',
+            'cloudfront:GetInvalidation',
+            'cloudfront:ListInvalidations',
+          ],
+          resources: [props.cloudFrontDistributionArn],
+        }));
+      }
+    }
   }
 }

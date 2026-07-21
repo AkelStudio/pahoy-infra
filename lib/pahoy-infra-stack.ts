@@ -95,6 +95,9 @@ export class PaHoyInfraStack extends cdk.Stack {
       githubBranchPattern: props.githubBranch,
       ebApplicationName: this.elasticBeanstalk.application.applicationName ?? 'pahoy-app',
       ebEnvironmentName: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
+      githubFrontendRepo: 'pahoy-front',
+      spaBucketArn: this.spaHosting.bucket.bucketArn,
+      cloudFrontDistributionArn: `arn:aws:cloudfront::${this.account}:distribution/${this.spaHosting.distribution.distributionId}`,
     });
 
     // Billing monitoring
@@ -125,6 +128,11 @@ export class PaHoyInfraStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'PaHoyGitHubActionsRoleArn', {
       value: this.githubOidc.deployRole.roleArn,
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyGitHubActionsFrontendRoleArn', {
+      value: this.githubOidc.frontendDeployRole?.roleArn ?? 'N/A',
+      description: 'IAM role ARN for pahoy-front GitHub Actions to deploy SPA to S3+CloudFront',
     });
 
     new cdk.CfnOutput(this, 'PaHoyEbApplicationName', {
