@@ -1,17 +1,21 @@
-// import * as cdk from 'aws-cdk-lib/core';
-// import { Template } from 'aws-cdk-lib/assertions';
-// import * as PahoyInfra from '../lib/pahoy-infra-stack';
+import * as cdk from 'aws-cdk-lib';
+import { Template } from 'aws-cdk-lib/assertions';
+import { PaHoyInfraStack } from '../lib/pahoy-infra-stack';
 
-// example test. To run these tests, uncomment this file along with the
-// example resource in lib/pahoy-infra-stack.ts
-test('SQS Queue Created', () => {
-//   const app = new cdk.App();
-//     // WHEN
-//   const stack = new PahoyInfra.PahoyInfraStack(app, 'MyTestStack');
-//     // THEN
-//   const template = Template.fromStack(stack);
+describe('PaHoyInfraStack', () => {
+  test('synthesizes without errors with valid props', () => {
+    const app = new cdk.App();
 
-//   template.hasResourceProperties('AWS::SQS::Queue', {
-//     VisibilityTimeout: 300
-//   });
+    const stack = new PaHoyInfraStack(app, 'TestStack', {
+      environment: 'development',
+      googleClientId: 'test-google-client-id',
+    });
+
+    const template = Template.fromStack(stack);
+
+    // Verify key resources exist
+    template.resourceCountIs('AWS::EC2::VPC', 1);
+    template.resourceCountIs('AWS::RDS::DBInstance', 1);
+    template.resourceCountIs('AWS::Cognito::UserPool', 1);
+  });
 });
