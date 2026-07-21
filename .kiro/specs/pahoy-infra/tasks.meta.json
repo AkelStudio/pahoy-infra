@@ -1,0 +1,158 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Crear directorio `lib/constructs/` y archivo `networking.ts` con la clase `PaHoyNetworkingConstruct`": [
+      {
+        "executionId": "00eac194-51f1-4a9e-9a9b-08a1d6779f2a",
+        "chatSessionId": "sess_9fa814c7-fbaf-4f38-84c0-50a89b563304",
+        "timestamp": 1784589696334
+      },
+      {
+        "executionId": "00eac194-51f1-4a9e-9a9b-08a1d6779f2a",
+        "chatSessionId": "sess_9fa814c7-fbaf-4f38-84c0-50a89b563304",
+        "timestamp": 1784589795572
+      }
+    ],
+    "1.2 Crear archivo `lib/constructs/database.ts` con la clase `PaHoyDatabaseConstruct`": [
+      {
+        "executionId": "f938f3b3-e9e9-45c4-9406-3f85423a7be2",
+        "chatSessionId": "sess_aa8565a4-5a4d-4d18-a2b6-7e502abae6ea",
+        "timestamp": 1784589900233
+      },
+      {
+        "executionId": "f938f3b3-e9e9-45c4-9406-3f85423a7be2",
+        "chatSessionId": "sess_aa8565a4-5a4d-4d18-a2b6-7e502abae6ea",
+        "timestamp": 1784589995208
+      }
+    ],
+    "1.3 Crear archivo `lib/constructs/auth.ts` con la clase `PaHoyAuthConstruct`": [
+      {
+        "executionId": "75af224c-37da-4e1c-8224-6527d8802ac2",
+        "chatSessionId": "sess_7ef8deb3-d6d0-4d7f-8e18-219fd644cb6c",
+        "timestamp": 1784590542669
+      },
+      {
+        "executionId": "75af224c-37da-4e1c-8224-6527d8802ac2",
+        "chatSessionId": "sess_7ef8deb3-d6d0-4d7f-8e18-219fd644cb6c",
+        "timestamp": 1784590731354
+      }
+    ],
+    "1. Crear estructura de directorios y constructs base": [
+      {
+        "executionId": "75af224c-37da-4e1c-8224-6527d8802ac2",
+        "chatSessionId": "sess_7ef8deb3-d6d0-4d7f-8e18-219fd644cb6c",
+        "timestamp": 1784590731395
+      }
+    ],
+    "2.1 Refactorizar `lib/pahoy-infra-stack.ts` para usar los nuevos constructs": [
+      {
+        "executionId": "88e59e54-0830-4b8e-97b4-57bc9531994a",
+        "chatSessionId": "sess_a4ef9bd5-2077-4b2c-b052-5fd4ce530486",
+        "timestamp": 1784591006056
+      },
+      {
+        "executionId": "88e59e54-0830-4b8e-97b4-57bc9531994a",
+        "chatSessionId": "sess_a4ef9bd5-2077-4b2c-b052-5fd4ce530486",
+        "timestamp": 1784591241125
+      }
+    ],
+    "2.2 Actualizar `bin/pahoy-infra.ts` para pasar las nuevas props al stack": [
+      {
+        "executionId": "981ca023-ea87-411e-af8d-67801fa9da2b",
+        "chatSessionId": "sess_27d7cca3-b995-4d1e-a680-432d6b1342bd",
+        "timestamp": 1784591432318
+      },
+      {
+        "executionId": "981ca023-ea87-411e-af8d-67801fa9da2b",
+        "chatSessionId": "sess_27d7cca3-b995-4d1e-a680-432d6b1342bd",
+        "timestamp": 1784591468798
+      }
+    ],
+    "2. Refactorizar stack principal y agregar validaciones": [
+      {
+        "executionId": "981ca023-ea87-411e-af8d-67801fa9da2b",
+        "chatSessionId": "sess_27d7cca3-b995-4d1e-a680-432d6b1342bd",
+        "timestamp": 1784591468836
+      }
+    ],
+    "3. Checkpoint - Verificar compilación": [
+      {
+        "executionId": "413f3c1e-1306-4fa3-a849-62a43db6a77d",
+        "chatSessionId": "sess_26915d61-d791-4b0c-aabf-d481f215a343",
+        "timestamp": 1784591491610
+      },
+      {
+        "executionId": "413f3c1e-1306-4fa3-a849-62a43db6a77d",
+        "chatSessionId": "sess_26915d61-d791-4b0c-aabf-d481f215a343",
+        "timestamp": 1784591561924
+      }
+    ],
+    "4.1 Crear `test/networking.test.ts` con CDK Assertions": [
+      {
+        "executionId": "7e74428f-e562-48d3-9d7e-8aa98d9afcd7",
+        "chatSessionId": "sess_e679bca4-2177-4e7c-8f69-15658dda74d2",
+        "timestamp": 1784591627466
+      },
+      {
+        "executionId": "7e74428f-e562-48d3-9d7e-8aa98d9afcd7",
+        "chatSessionId": "sess_e679bca4-2177-4e7c-8f69-15658dda74d2",
+        "timestamp": 1784591726185
+      }
+    ],
+    "4.2 Crear `test/database.test.ts` con CDK Assertions": [
+      {
+        "executionId": "cc0a1d18-9867-4914-95e4-9013241bf2d5",
+        "chatSessionId": "sess_cba36625-ef1a-4497-8b54-cc552bbe4687",
+        "timestamp": 1784591818449
+      },
+      {
+        "executionId": "cc0a1d18-9867-4914-95e4-9013241bf2d5",
+        "chatSessionId": "sess_cba36625-ef1a-4497-8b54-cc552bbe4687",
+        "timestamp": 1784591894833
+      }
+    ],
+    "4.3 Crear `test/auth.test.ts` con CDK Assertions": [
+      {
+        "executionId": "19dac794-0a95-47ce-b80c-13ce76fd8180",
+        "chatSessionId": "sess_46d9a494-3001-45de-85ff-8da886bd4c77",
+        "timestamp": 1784592117170
+      },
+      {
+        "executionId": "19dac794-0a95-47ce-b80c-13ce76fd8180",
+        "chatSessionId": "sess_46d9a494-3001-45de-85ff-8da886bd4c77",
+        "timestamp": 1784592204344
+      }
+    ],
+    "4.4 Crear `test/stack.test.ts` con tests de integración del stack completo": [
+      {
+        "executionId": "8605b6ed-782c-4011-aab9-ed145c7cf57e",
+        "chatSessionId": "sess_79c16eb8-5bf5-42eb-bff3-430cb48007cf",
+        "timestamp": 1784592275950
+      },
+      {
+        "executionId": "8605b6ed-782c-4011-aab9-ed145c7cf57e",
+        "chatSessionId": "sess_79c16eb8-5bf5-42eb-bff3-430cb48007cf",
+        "timestamp": 1784592340960
+      }
+    ],
+    "4. Implementar tests por dominio": [
+      {
+        "executionId": "8605b6ed-782c-4011-aab9-ed145c7cf57e",
+        "chatSessionId": "sess_79c16eb8-5bf5-42eb-bff3-430cb48007cf",
+        "timestamp": 1784592340987
+      }
+    ],
+    "5. Checkpoint final - Ejecutar suite completa de tests": [
+      {
+        "executionId": "a72e8ce2-0c76-4e0b-97a5-0c1761498e10",
+        "chatSessionId": "sess_70739c1c-b41e-4503-92d9-9ee1af1302bb",
+        "timestamp": 1784592527501
+      },
+      {
+        "executionId": "a72e8ce2-0c76-4e0b-97a5-0c1761498e10",
+        "chatSessionId": "sess_70739c1c-b41e-4503-92d9-9ee1af1302bb",
+        "timestamp": 1784592578315
+      }
+    ]
+  }
+}
