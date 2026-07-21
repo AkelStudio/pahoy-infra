@@ -7,14 +7,13 @@ import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
 import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 import { PaHoyBillingConstruct } from './constructs/billing';
-import { PaHoyAmplifyConstruct } from './constructs/amplify';
+import { PaHoySpaHostingConstruct } from './constructs/spa-hosting';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
   readonly googleClientId: string;
   readonly githubOrg: string;
   readonly githubRepo: string;           // backend repo (EB + OIDC)
-  readonly githubFrontendRepo: string;   // frontend repo (Amplify)
   readonly githubBranch?: string;  // default: 'main'
   readonly alertEmail: string;
 }
@@ -25,7 +24,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly auth: PaHoyAuthConstruct;
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
-  public readonly amplify: PaHoyAmplifyConstruct;
+  public readonly spaHosting: PaHoySpaHostingConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
   public readonly billing: PaHoyBillingConstruct;
 
@@ -83,16 +82,11 @@ export class PaHoyInfraStack extends cdk.Stack {
       environmentUrl: this.elasticBeanstalk.environment.attrEndpointUrl,
     });
 
-    this.amplify = new PaHoyAmplifyConstruct(this, 'Amplify', {
-      githubOwner: props.githubOrg,
-      githubRepo: props.githubFrontendRepo,
+    // SPA Hosting: S3 + CloudFront (replaces Amplify)
+    this.spaHosting = new PaHoySpaHostingConstruct(this, 'SpaHosting', {
       domainName: 'pahoy.online',
-      environment: props.environment,
       hostedZone: this.dns.hostedZone,
-      branch: props.githubBranch,
-      apiEndpoint: 'https://api.pahoy.online',
-      cognitoUserPoolId: this.auth.userPool.userPoolId,
-      cognitoClientId: this.auth.userPoolClient.userPoolClientId,
+      environment: props.environment,
     });
 
     this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
@@ -150,18 +144,18 @@ export class PaHoyInfraStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, 'PaHoySpaUrl', {
-      value: `https://${this.amplify.fullDomain}`,
+      value: `https://${this.spaHosting.fullDomain}`,
       description: 'URL of the PaHoy SPA frontend',
     });
 
-    new cdk.CfnOutput(this, 'PaHoyAmplifyAppId', {
-      value: this.amplify.app.appId,
-      description: 'Amplify App ID for reference in other systems',
+    new cdk.CfnOutput(this, 'PaHoySpaBucketName', {
+      value: this.spaHosting.bucket.bucketName,
+      description: 'S3 bucket for SPA static files (deploy with: aws s3 sync dist/ s3://BUCKET)',
     });
 
-    new cdk.CfnOutput(this, 'PaHoyAmplifyDomainStatus', {
-      value: this.amplify.domain.domainName,
-      description: 'Amplify custom domain name for monitoring',
+    new cdk.CfnOutput(this, 'PaHoyCloudFrontDistributionId', {
+      value: this.spaHosting.distribution.distributionId,
+      description: 'CloudFront distribution ID (invalidate after deploy: aws cloudfront create-invalidation)',
     });
   }
 }
