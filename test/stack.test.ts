@@ -10,6 +10,8 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     const stack = new PaHoyInfraStack(app, 'TestStack', {
       environment: 'development',
       googleClientId: 'test-google-client-id',
+      githubOrg: 'test-org',
+      githubRepo: 'test-repo',
     });
     template = Template.fromStack(stack);
   });
@@ -59,6 +61,30 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     expect(outputKeys.some((key) => key.includes('PaHoyUserPoolClientId'))).toBe(true);
     expect(outputKeys.some((key) => key.includes('PaHoyLoginDomainUrl'))).toBe(true);
   });
+
+  test('CfnOutput PaHoyGitHubActionsRoleArn is present', () => {
+    const outputs = template.findOutputs('*');
+    const outputKeys = Object.keys(outputs);
+    expect(outputKeys.some((key) => key.includes('PaHoyGitHubActionsRoleArn'))).toBe(true);
+  });
+
+  test('CfnOutput PaHoyEbApplicationName is present', () => {
+    const outputs = template.findOutputs('*');
+    const outputKeys = Object.keys(outputs);
+    expect(outputKeys.some((key) => key.includes('PaHoyEbApplicationName'))).toBe(true);
+  });
+
+  test('CfnOutput PaHoyEbEnvironmentName is present', () => {
+    const outputs = template.findOutputs('*');
+    const outputKeys = Object.keys(outputs);
+    expect(outputKeys.some((key) => key.includes('PaHoyEbEnvironmentName'))).toBe(true);
+  });
+
+  test('CfnOutput PaHoyAwsRegion is present', () => {
+    const outputs = template.findOutputs('*');
+    const outputKeys = Object.keys(outputs);
+    expect(outputKeys.some((key) => key.includes('PaHoyAwsRegion'))).toBe(true);
+  });
 });
 
 describe('PaHoyInfraStack - Validation', () => {
@@ -68,6 +94,8 @@ describe('PaHoyInfraStack - Validation', () => {
       new PaHoyInfraStack(app, 'TestStack', {
         environment: 'staging' as any,
         googleClientId: 'test-google-client-id',
+        githubOrg: 'test-org',
+        githubRepo: 'test-repo',
       });
     }).toThrow(/Valor de environment inválido/);
   });
@@ -78,6 +106,8 @@ describe('PaHoyInfraStack - Validation', () => {
       new PaHoyInfraStack(app, 'TestStack', {
         environment: 'development',
         googleClientId: '',
+        githubOrg: 'test-org',
+        githubRepo: 'test-repo',
       });
     }).toThrow(/googleClientId es requerido/);
   });
@@ -88,7 +118,33 @@ describe('PaHoyInfraStack - Validation', () => {
       new PaHoyInfraStack(app, 'TestStack', {
         environment: 'development',
         googleClientId: '   ',
+        githubOrg: 'test-org',
+        githubRepo: 'test-repo',
       });
     }).toThrow(/googleClientId es requerido/);
+  });
+
+  test('throws error for empty githubOrg', () => {
+    const app = new cdk.App();
+    expect(() => {
+      new PaHoyInfraStack(app, 'TestStack', {
+        environment: 'development',
+        googleClientId: 'test-google-client-id',
+        githubOrg: '',
+        githubRepo: 'test-repo',
+      });
+    }).toThrow(/githubOrg es requerido/);
+  });
+
+  test('throws error for empty githubRepo', () => {
+    const app = new cdk.App();
+    expect(() => {
+      new PaHoyInfraStack(app, 'TestStack', {
+        environment: 'development',
+        googleClientId: 'test-google-client-id',
+        githubOrg: 'test-org',
+        githubRepo: '',
+      });
+    }).toThrow(/githubRepo es requerido/);
   });
 });

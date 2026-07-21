@@ -9,6 +9,8 @@ describe('PaHoyInfraStack', () => {
     const stack = new PaHoyInfraStack(app, 'TestStack', {
       environment: 'development',
       googleClientId: 'test-google-client-id',
+      githubOrg: 'test-org',
+      githubRepo: 'test-repo',
     });
 
     const template = Template.fromStack(stack);
