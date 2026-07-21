@@ -86,48 +86,48 @@ This implementation plan breaks down the Amplify SPA Route53 integration feature
     - Test SPA routing configuration
     - _Requirements: 4.3, 4.5_
 
-- [ ] 6. Checkpoint - Domain and build configuration
+- [x] 6. Checkpoint - Domain and build configuration
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Integrate Amplify construct into main stack
-  - [ ] 7.1 Update main stack to instantiate Amplify construct
+- [x] 7. Integrate Amplify construct into main stack
+  - [x] 7.1 Update main stack to instantiate Amplify construct
     - Add `amplify` property to `PaHoyInfraStack` class
     - Instantiate construct after DNS and before GitHub OIDC
     - Pass required configuration from stack props
     - _Requirements: 5.1, 5.2, 5.5_
 
-  - [ ] 7.2 Add CloudFormation outputs for SPA configuration
+  - [x] 7.2 Add CloudFormation outputs for SPA configuration
     - Export SPA URL as `PaHoySpaUrl` output
     - Export Amplify App ID as `PaHoyAmplifyAppId` output
     - Add domain status output for monitoring
     - _Requirements: 5.3, 5.4_
 
-  - [ ] 7.3 Implement monitoring and alerting configuration
+  - [x] 7.3 Implement monitoring and alerting configuration
     - Configure build failure notifications
     - Set up basic CloudWatch monitoring
     - Implement IAM permissions following least privilege
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
 
-  - [ ]* 7.4 Write integration tests for stack integration
+  - [x] 7.4 Write integration tests for stack integration
     - Test construct instantiation in main stack
     - Verify CloudFormation outputs
     - Test environment-specific configuration
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 8. Implement compliance and security features
-  - [ ] 8.1 Configure IAM permissions with least privilege
+- [x] 8. Implement compliance and security features
+  - [x] 8.1 Configure IAM permissions with least privilege
     - Set up Amplify service role with minimal permissions
     - Configure GitHub app permissions (read-only access)
     - Implement proper resource tagging
     - _Requirements: 8.3, 8.5_
 
-  - [ ] 8.2 Add security validation and error handling
+  - [x] 8.2 Add security validation and error handling
     - Implement input validation for all required properties
     - Add error handling for domain verification failures
     - Configure SSL/TLS enforcement (TLS 1.2+)
     - _Requirements: 1.5, 3.5, 4.5_
 
-  - [ ]* 8.3 Write compliance tests
+  - [x] 8.3 Write compliance tests
     - Test IAM least privilege configuration
     - Verify secure resource configuration
     - Check for security best practices

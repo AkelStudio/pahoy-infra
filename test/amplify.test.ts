@@ -1996,4 +1996,296 @@ describe('PaHoyAmplifyConstruct - SPA routing configuration (Req 10.1, 10.2, 10.
       CustomHeaders: Match.stringLikeRegexp('.*service-worker\\.js[\\s\\S]*no-cache.*'),
     });
   });
+
+  test('custom response headers include Strict-Transport-Security (HSTS) for SSL/TLS enforcement (Req 8.2)', () => {
+    template.hasResourceProperties('AWS::Amplify::App', {
+      CustomHeaders: Match.stringLikeRegexp('.*Strict-Transport-Security[\\s\\S]*max-age=31536000.*includeSubDomains.*'),
+    });
+  });
+
+  test('custom response headers include X-Content-Type-Options nosniff (Req 8.2)', () => {
+    template.hasResourceProperties('AWS::Amplify::App', {
+      CustomHeaders: Match.stringLikeRegexp('.*X-Content-Type-Options[\\s\\S]*nosniff.*'),
+    });
+  });
+
+  test('custom response headers include X-Frame-Options DENY (Req 8.2)', () => {
+    template.hasResourceProperties('AWS::Amplify::App', {
+      CustomHeaders: Match.stringLikeRegexp('.*X-Frame-Options[\\s\\S]*DENY.*'),
+    });
+  });
+});
+
+describe('PaHoyAmplifyConstruct - Monitoring and alerting (Req 8.1, 8.2, 8.3, 8.4, 8.5)', () => {
+  describe('Build failure notifications (Req 8.1)', () => {
+    test('creates an SNS topic for build notifications when no external topic provided', () => {
+      const { stack, hostedZone } = createTestStack();
+      const construct = new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'production',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::SNS::Topic', {
+        DisplayName: 'PaHoy Amplify Build Notifications (production)',
+      });
+      expect(construct.buildNotificationTopic).toBeDefined();
+    });
+
+    test('creates an EventBridge rule for Amplify build failures', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'production',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Events::Rule', {
+        Name: 'pahoy-amplify-build-failure-production',
+        Description: 'Captures Amplify build failure events for notification',
+        EventPattern: Match.objectLike({
+          source: ['aws.amplify'],
+          'detail-type': ['Amplify Deployment Status Change'],
+          detail: {
+            jobStatus: ['FAILED'],
+          },
+        }),
+      });
+    });
+
+    test('EventBridge rule targets the SNS topic', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'production',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Events::Rule', {
+        Targets: Match.arrayWith([
+          Match.objectLike({
+            Arn: Match.objectLike({
+              Ref: Match.stringLikeRegexp('.*BuildNotificationTopic.*'),
+            }),
+          }),
+        ]),
+      });
+    });
+
+    test('uses external notification topic when provided', () => {
+      const app = new cdk.App();
+      const stack = new cdk.Stack(app, 'ExternalTopicStack');
+      const hostedZone = route53.HostedZone.fromHostedZoneAttributes(stack, 'TestZone', {
+        hostedZoneId: 'Z028586932K1LAHMW95VE',
+        zoneName: 'pahoy.online',
+      });
+
+      const externalTopic = new (require('aws-cdk-lib/aws-sns')).Topic(stack, 'ExternalTopic', {
+        displayName: 'External Alerts',
+      });
+
+      const construct = new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        notificationTopic: externalTopic,
+      });
+
+      expect(construct.buildNotificationTopic).toBe(externalTopic);
+    });
+
+    test('adds email subscription when alertEmail is provided', () => {
+      const app = new cdk.App();
+      const stack = new cdk.Stack(app, 'AlertEmailStack');
+      const hostedZone = route53.HostedZone.fromHostedZoneAttributes(stack, 'TestZone', {
+        hostedZoneId: 'Z028586932K1LAHMW95VE',
+        zoneName: 'pahoy.online',
+      });
+
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        alertEmail: 'alerts@example.com',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::SNS::Subscription', {
+        Protocol: 'email',
+        Endpoint: 'alerts@example.com',
+      });
+    });
+
+    test('buildFailureRule property is exposed and defined', () => {
+      const { stack, hostedZone } = createTestStack();
+      const construct = new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+      });
+
+      expect(construct.buildFailureRule).toBeDefined();
+    });
+  });
+
+  describe('IAM permissions - least privilege (Req 8.3)', () => {
+    test('Amplify service role has S3 artifact access policy', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Sid: 'AmplifyS3ArtifactAccess',
+              Effect: 'Allow',
+              Action: ['s3:GetObject', 's3:PutObject', 's3:ListBucket'],
+            }),
+          ]),
+        }),
+      });
+    });
+
+    test('Amplify service role has Route 53 access scoped to hosted zone', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Sid: 'AmplifyRoute53Access',
+              Effect: 'Allow',
+              Action: ['route53:ChangeResourceRecordSets', 'route53:ListResourceRecordSets'],
+              Resource: 'arn:aws:route53:::hostedzone/Z028586932K1LAHMW95VE',
+            }),
+          ]),
+        }),
+      });
+    });
+
+    test('Amplify service role has ACM certificate access', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Sid: 'AmplifyCertificateAccess',
+              Effect: 'Allow',
+              Action: ['acm:RequestCertificate', 'acm:DescribeCertificate', 'acm:ListCertificates'],
+            }),
+          ]),
+        }),
+      });
+    });
+
+    test('Amplify service role has Secrets Manager access scoped to token secret', () => {
+      const { stack, hostedZone } = createTestStack();
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Effect: 'Allow',
+              Action: 'secretsmanager:GetSecretValue',
+            }),
+          ]),
+        }),
+      });
+    });
+  });
+
+  describe('Domain verification error messages (Req 8.4)', () => {
+    test('adds domain-verification-info metadata with troubleshooting guidance', () => {
+      const { stack, hostedZone } = createTestStack();
+      const construct = new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'production',
+      });
+
+      const metadata = construct.node.metadata;
+      const domainInfo = metadata.find(m => m.type === 'domain-verification-info');
+      expect(domainInfo).toBeDefined();
+      expect(domainInfo!.data).toEqual(expect.objectContaining({
+        domain: 'pahoy.online',
+        hostedZoneId: 'Z028586932K1LAHMW95VE',
+        troubleshooting: expect.stringContaining('domain verification'),
+      }));
+    });
+  });
+
+  describe('Resource naming and tagging (Req 8.5)', () => {
+    test('EventBridge rule follows naming convention with environment', () => {
+      const app = new cdk.App();
+      const stack = new cdk.Stack(app, 'NamingStack');
+      const hostedZone = route53.HostedZone.fromHostedZoneAttributes(stack, 'TestZone', {
+        hostedZoneId: 'Z028586932K1LAHMW95VE',
+        zoneName: 'pahoy.online',
+      });
+
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'development',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Events::Rule', {
+        Name: 'pahoy-amplify-build-failure-development',
+      });
+    });
+
+    test('SNS topic display name includes environment', () => {
+      const app = new cdk.App();
+      const stack = new cdk.Stack(app, 'TopicNamingStack');
+      const hostedZone = route53.HostedZone.fromHostedZoneAttributes(stack, 'TestZone', {
+        hostedZoneId: 'Z028586932K1LAHMW95VE',
+        zoneName: 'pahoy.online',
+      });
+
+      new PaHoyAmplifyConstruct(stack, 'Amplify', {
+        githubOwner: 'test-owner',
+        githubRepo: 'test-repo',
+        hostedZone,
+        environment: 'development',
+      });
+
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::SNS::Topic', {
+        DisplayName: 'PaHoy Amplify Build Notifications (development)',
+      });
+    });
+  });
 });
