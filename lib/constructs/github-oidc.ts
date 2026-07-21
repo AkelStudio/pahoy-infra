@@ -84,7 +84,7 @@ export class PaHoyGitHubOidcConstruct extends Construct {
             'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
           },
           'StringLike': {
-            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}/${props.githubFrontendRepo}:ref:refs/heads/${branchPattern}`,
+            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}/${props.githubFrontendRepo}:*`,
           },
         }),
         description: 'IAM role for GitHub Actions to deploy frontend to S3 + CloudFront',
