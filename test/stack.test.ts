@@ -12,6 +12,7 @@ describe('PaHoyInfraStack - Integration Tests', () => {
       googleClientId: 'test-google-client-id',
       githubOrg: 'test-org',
       githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
       alertEmail: 'test@example.com',
     });
     template = Template.fromStack(stack);
@@ -116,6 +117,7 @@ describe('PaHoyInfraStack - Validation', () => {
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
     }).toThrow(/Valor de environment inválido/);
@@ -129,6 +131,7 @@ describe('PaHoyInfraStack - Validation', () => {
         googleClientId: '',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
     }).toThrow(/googleClientId es requerido/);
@@ -142,6 +145,7 @@ describe('PaHoyInfraStack - Validation', () => {
         googleClientId: '   ',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
     }).toThrow(/googleClientId es requerido/);
@@ -155,6 +159,7 @@ describe('PaHoyInfraStack - Validation', () => {
         googleClientId: 'test-google-client-id',
         githubOrg: '',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
     }).toThrow(/githubOrg es requerido/);
@@ -168,6 +173,7 @@ describe('PaHoyInfraStack - Validation', () => {
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: '',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
     }).toThrow(/githubRepo es requerido/);

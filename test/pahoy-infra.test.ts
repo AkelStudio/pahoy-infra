@@ -11,6 +11,7 @@ describe('PaHoyInfraStack', () => {
       googleClientId: 'test-google-client-id',
       githubOrg: 'test-org',
       githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
       alertEmail: 'test@example.com',
     });
 

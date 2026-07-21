@@ -7,12 +7,14 @@ import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
 import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 import { PaHoyBillingConstruct } from './constructs/billing';
+import { PaHoyAmplifyConstruct } from './constructs/amplify';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
   readonly googleClientId: string;
   readonly githubOrg: string;
-  readonly githubRepo: string;
+  readonly githubRepo: string;           // backend repo (EB + OIDC)
+  readonly githubFrontendRepo: string;   // frontend repo (Amplify)
   readonly githubBranch?: string;  // default: 'main'
   readonly alertEmail: string;
 }
@@ -23,6 +25,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly auth: PaHoyAuthConstruct;
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
+  public readonly amplify: PaHoyAmplifyConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
   public readonly billing: PaHoyBillingConstruct;
 
@@ -80,6 +83,18 @@ export class PaHoyInfraStack extends cdk.Stack {
       environmentUrl: this.elasticBeanstalk.environment.attrEndpointUrl,
     });
 
+    this.amplify = new PaHoyAmplifyConstruct(this, 'Amplify', {
+      githubOwner: props.githubOrg,
+      githubRepo: props.githubFrontendRepo,
+      domainName: 'pahoy.online',
+      environment: props.environment,
+      hostedZone: this.dns.hostedZone,
+      branch: props.githubBranch,
+      apiEndpoint: 'https://api.pahoy.online',
+      cognitoUserPoolId: this.auth.userPool.userPoolId,
+      cognitoClientId: this.auth.userPoolClient.userPoolClientId,
+    });
+
     this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
@@ -132,6 +147,21 @@ export class PaHoyInfraStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'PaHoyApiDomainUrl', {
       value: 'api.pahoy.online',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoySpaUrl', {
+      value: `https://${this.amplify.fullDomain}`,
+      description: 'URL of the PaHoy SPA frontend',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyAmplifyAppId', {
+      value: this.amplify.app.appId,
+      description: 'Amplify App ID for reference in other systems',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyAmplifyDomainStatus', {
+      value: this.amplify.domain.domainName,
+      description: 'Amplify custom domain name for monitoring',
     });
   }
 }

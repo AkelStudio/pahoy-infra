@@ -15,6 +15,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       template = Template.fromStack(stack);
@@ -56,6 +57,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       template = Template.fromStack(stack);
@@ -119,6 +121,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
 
@@ -132,6 +135,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
 
@@ -145,6 +149,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -161,6 +166,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -177,6 +183,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -197,6 +204,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -217,6 +225,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'my-custom-org',
         githubRepo: 'my-custom-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -233,6 +242,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'another-org',
         githubRepo: 'spa-frontend',
+ githubFrontendRepo: 'spa-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -249,6 +259,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         githubBranch: 'feature/new-ui',
         alertEmail: 'test@example.com',
       });
@@ -266,6 +277,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
@@ -282,6 +294,7 @@ describe('PaHoyInfraStack - Amplify Stack Integration (Req 5.1, 5.2, 5.3, 5.4)',
         googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
+ githubFrontendRepo: 'test-frontend',
         alertEmail: 'test@example.com',
       });
       const template = Template.fromStack(stack);
