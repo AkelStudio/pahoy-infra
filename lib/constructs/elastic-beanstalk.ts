@@ -17,6 +17,7 @@ export class PaHoyElasticBeanstalkConstruct extends Construct {
   public readonly application: elasticbeanstalk.CfnApplication;
   public readonly environment: elasticbeanstalk.CfnEnvironment;
   public readonly instanceSecurityGroup: ec2.SecurityGroup;
+  public readonly instanceRole: iam.Role;
   public readonly instanceProfile: iam.CfnInstanceProfile;
   public readonly serviceRole: iam.Role;
 
@@ -38,25 +39,25 @@ export class PaHoyElasticBeanstalkConstruct extends Construct {
     );
 
     // IAM role for EB EC2 instances
-    const instanceRole = new iam.Role(this, 'InstanceRole', {
+    this.instanceRole = new iam.Role(this, 'InstanceRole', {
       assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
       description: 'IAM role for Elastic Beanstalk EC2 instances',
     });
 
-    instanceRole.addManagedPolicy(
+    this.instanceRole.addManagedPolicy(
       iam.ManagedPolicy.fromAwsManagedPolicyName('AWSElasticBeanstalkWebTier'),
     );
-    instanceRole.addManagedPolicy(
+    this.instanceRole.addManagedPolicy(
       iam.ManagedPolicy.fromAwsManagedPolicyName('AWSElasticBeanstalkWorkerTier'),
     );
 
-    instanceRole.addToPolicy(new iam.PolicyStatement({
+    this.instanceRole.addToPolicy(new iam.PolicyStatement({
       actions: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
       resources: [props.dbSecret.secretArn],
     }));
 
     this.instanceProfile = new iam.CfnInstanceProfile(this, 'InstanceProfile', {
-      roles: [instanceRole.roleName],
+      roles: [this.instanceRole.roleName],
     });
 
     // Service role for Elastic Beanstalk

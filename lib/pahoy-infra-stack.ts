@@ -8,6 +8,7 @@ import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 import { PaHoyBillingConstruct } from './constructs/billing';
 import { PaHoySpaHostingConstruct } from './constructs/spa-hosting';
+import { PaHoyImageStorageConstruct } from './constructs/image-storage';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
@@ -25,6 +26,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
   public readonly spaHosting: PaHoySpaHostingConstruct;
+  public readonly imageStorage: PaHoyImageStorageConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
   public readonly billing: PaHoyBillingConstruct;
 
@@ -90,6 +92,12 @@ export class PaHoyInfraStack extends cdk.Stack {
       domainName: 'pahoy.online',
       hostedZone: this.dns.hostedZone,
       environment: props.environment,
+    });
+
+    // Image storage: S3 bucket publico para imagenes del sitio
+    this.imageStorage = new PaHoyImageStorageConstruct(this, 'ImageStorage', {
+      environment: props.environment,
+      uploaderRole: this.elasticBeanstalk.instanceRole,
     });
 
     this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
@@ -168,6 +176,16 @@ export class PaHoyInfraStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'PaHoyCloudFrontDistributionId', {
       value: this.spaHosting.distribution.distributionId,
       description: 'CloudFront distribution ID (invalidate after deploy: aws cloudfront create-invalidation)',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyImagesBucketName', {
+      value: this.imageStorage.bucket.bucketName,
+      description: 'S3 bucket para almacenamiento publico de imagenes',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyImagesBucketUrl', {
+      value: `https://${this.imageStorage.bucket.bucketRegionalDomainName}`,
+      description: 'URL base para acceder a las imagenes publicas',
     });
   }
 }
