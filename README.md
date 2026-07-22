@@ -27,10 +27,10 @@ Infraestructura AWS para PaHoy, desplegada con AWS CDK (TypeScript).
                                        │  (isolated subnet)│
                                        └──────────────────┘
 
-              ┌────────────────────┐   ┌──────────────────┐
-              │  Cognito User Pool │   │  GitHub OIDC      │
-              │  + Google IdP      │   │  (CI/CD deploy)   │
-              └────────────────────┘   └──────────────────┘
+              ┌──────────────────┐
+              │  GitHub OIDC      │
+              │  (CI/CD deploy)   │
+              └──────────────────┘
 
               ┌─────────────────────────────────────────────┐
               │  Billing: CloudWatch Alarm + Budget + SNS    │
@@ -43,35 +43,21 @@ El stack despliega los siguientes recursos:
 |---------|-----------|-------------|
 | VPC | `PaHoyNetworkingConstruct` | VPC con 2 AZs, subnets publica e isolada, sin NAT Gateway |
 | Base de datos | `PaHoyDatabaseConstruct` | PostgreSQL 18.3 en RDS (db.t4g.micro, 20GB gp3) |
-| Autenticacion | `PaHoyAuthConstruct` | Cognito User Pool con Google como Social Provider nativo |
 | Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro en subnet publica |
 | GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + IAM Role para deploys desde GitHub Actions sin credenciales estaticas |
 | DNS | `PaHoyDnsConstruct` | Registro CNAME `api.pahoy.online` → endpoint Elastic Beanstalk, Hosted Zone importada (Route53) |
 | SPA Hosting | `PaHoySpaHostingConstruct` | S3 bucket (privado, OAC) + CloudFront + ACM certificate + Route 53 A/AAAA records |
 | Billing Monitoring | `PaHoyBillingConstruct` | SNS Topic + AWS Budget ($10/mes forecast 80%) + CloudWatch Billing Alarm ($5 threshold) |
 
+> **Nota:** Cognito (autenticacion) fue deshabilitado. El construct `PaHoyAuthConstruct` permanece en el codigo comentado para referencia futura.
+
 ## Prerequisitos
 
 - Node.js >= 18
 - AWS CDK CLI (`npm install -g aws-cdk`)
 - Cuenta AWS con credenciales configuradas
-- Un secret en AWS Secrets Manager llamado `PaHoyGoogleOAuthSecret` con el client secret de Google OAuth
 - Repositorio de GitHub configurado (org/repo) para deployments via GitHub Actions
 - Una Hosted Zone existente en Route53 para `pahoy.online` (ID: `Z028586932K1LAHMW95VE`)
-
-## Configuracion de Google OAuth
-
-1. Crear un proyecto en [Google Cloud Console](https://console.cloud.google.com/)
-2. Configurar la pantalla de consentimiento OAuth
-3. Crear credenciales OAuth 2.0 (Web Application)
-4. Agregar como Authorized redirect URI: `https://pahoy-auth-login.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`
-5. Guardar el Client Secret en Secrets Manager:
-
-```bash
-aws secretsmanager create-secret \
-  --name PaHoyGoogleOAuthSecret \
-  --secret-string "TU_GOOGLE_CLIENT_SECRET"
-```
 
 ## SPA Hosting (S3 + CloudFront)
 
@@ -216,21 +202,18 @@ npm install
 
 # Sintetizar el template
 npx cdk synth \
-  -c googleClientId=TU_GOOGLE_CLIENT_ID \
   -c githubOrg=TU_ORG \
   -c githubRepo=TU_REPO \
   -c alertEmail=tu@email.com
 
 # Desplegar
 npx cdk deploy --require-approval never \
-  -c googleClientId=TU_GOOGLE_CLIENT_ID \
   -c githubOrg=TU_ORG \
   -c githubRepo=TU_REPO \
   -c alertEmail=tu@email.com
 
 # Produccion
 npx cdk deploy --require-approval never \
-  -c googleClientId=TU_GOOGLE_CLIENT_ID \
   -c githubOrg=TU_ORG \
   -c githubRepo=TU_REPO \
   -c alertEmail=tu@email.com \
@@ -241,24 +224,21 @@ npx cdk deploy --require-approval never \
 
 | Parametro | Requerido | Default | Descripcion |
 |-----------|-----------|---------|-------------|
-| `googleClientId` | Si | - | Client ID de Google OAuth |
 | `githubOrg` | Si | - | Organizacion o usuario de GitHub |
 | `githubRepo` | Si | - | Nombre del repositorio backend (EB deploy) |
 | `githubBranch` | No | `main` | Branch autorizado para deploy |
 | `env` | No | `development` | Ambiente (`development` o `production`) |
 | `alertEmail` | Si | - | Email para recibir alertas de billing |
 
-Tambien se pueden pasar como variables de entorno: `GOOGLE_CLIENT_ID`, `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`, `ALERT_EMAIL`.
+Tambien se pueden pasar como variables de entorno: `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`, `ALERT_EMAIL`.
 
 ## Outputs del Stack
 
 | Output | Descripcion |
 |--------|-------------|
 | `PaHoyDbSecretName` | Nombre del secret con las credenciales de la base de datos |
-| `PaHoyUserPoolId` | ID del User Pool de Cognito |
-| `PaHoyUserPoolClientId` | ID del App Client de Cognito |
-| `PaHoyLoginDomainUrl` | Dominio de login de Cognito |
 | `PaHoyGitHubActionsRoleArn` | ARN del IAM Role para GitHub Actions |
+| `PaHoyGitHubActionsFrontendRoleArn` | ARN del IAM Role para deploy del frontend |
 | `PaHoyEbApplicationName` | Nombre de la aplicacion Elastic Beanstalk |
 | `PaHoyEbEnvironmentName` | Nombre del environment Elastic Beanstalk |
 | `PaHoyAwsRegion` | Region AWS donde esta desplegado el stack |
@@ -275,19 +255,18 @@ Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
 - **CloudFront**: 1 TB transfer/mes + 10M requests/mes **siempre gratis** (no expira)
 - **S3**: 5 GB storage + 20,000 GET + 2,000 PUT gratis (12 meses)
 - **ACM**: Certificados gratuitos cuando se usan con CloudFront
-- **Cognito**: Google configurado como Social Provider nativo, 10,000 MAUs gratuitos (tier Lite)
 - **RDS**: Instancia `db.t4g.micro` con 750 horas/mes gratuitas + 20GB storage (12 meses)
 - **EC2/EB**: Instancia `t3.micro` con 750 hrs/mes gratuitas (12 meses). El servicio EB es gratis.
 - **VPC**: Sin NAT Gateways (que cuestan ~$32/mes). Subnets isoladas para RDS.
 - **IAM/OIDC**: Sin costo
 - **Route 53**: $0.50/mes por hosted zone (sin free tier)
-- **Secrets Manager**: $0.40/secret/mes despues del trial de 30 dias. El proyecto usa 2 secrets.
+- **Secrets Manager**: $0.40/secret/mes despues del trial de 30 dias
 - **CloudWatch Alarms**: 1 de 10 gratuitas
 - **AWS Budgets**: 2 de 2 gratuitos (1 CDK + 1 manual)
 - **SNS Email**: Incluido en las 1,000 notificaciones gratuitas/mes
 
-**Costo mensual dentro de Free Tier: ~$1.30** (Route 53 + Secrets Manager)
-**Costo mensual post-Free-Tier (mes 13+): ~$24** (CloudFront sigue gratis)
+**Costo mensual dentro de Free Tier: ~$0.90** (Route 53 + Secrets Manager)
+**Costo mensual post-Free-Tier (mes 13+): ~$22** (CloudFront sigue gratis)
 
 ## Comandos utiles
 
@@ -307,7 +286,7 @@ pahoy-infra/
   bin/              # Entry point del CDK App
   lib/
     constructs/
-      auth.ts             # Cognito + Google Social Provider
+      auth.ts             # Cognito + Google Social Provider (DESHABILITADO)
       billing.ts          # Billing monitoring (SNS + Budget + Alarm)
       database.ts         # RDS PostgreSQL
       dns.ts              # Route53 CNAME api.pahoy.online

@@ -8,7 +8,6 @@ describe('PaHoyInfraStack', () => {
 
     const stack = new PaHoyInfraStack(app, 'TestStack', {
       environment: 'development',
-      googleClientId: 'test-google-client-id',
       githubOrg: 'test-org',
       githubRepo: 'test-repo',
       alertEmail: 'test@example.com',
@@ -19,6 +18,7 @@ describe('PaHoyInfraStack', () => {
     // Verify key resources exist
     template.resourceCountIs('AWS::EC2::VPC', 1);
     template.resourceCountIs('AWS::RDS::DBInstance', 1);
-    template.resourceCountIs('AWS::Cognito::UserPool', 1);
+    // Cognito disabled
+    // template.resourceCountIs('AWS::Cognito::UserPool', 1);
   });
 });

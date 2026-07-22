@@ -2,7 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { PaHoyNetworkingConstruct } from './constructs/networking';
 import { PaHoyDatabaseConstruct } from './constructs/database';
-import { PaHoyAuthConstruct } from './constructs/auth';
+// import { PaHoyAuthConstruct } from './constructs/auth';
 import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
 import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
@@ -11,7 +11,7 @@ import { PaHoySpaHostingConstruct } from './constructs/spa-hosting';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
-  readonly googleClientId: string;
+  // readonly googleClientId: string; // DISABLED: Cognito removed
   readonly githubOrg: string;
   readonly githubRepo: string;           // backend repo (EB + OIDC)
   readonly githubBranch?: string;  // default: 'main'
@@ -21,7 +21,7 @@ export interface PaHoyInfraStackProps extends cdk.StackProps {
 export class PaHoyInfraStack extends cdk.Stack {
   public readonly networking: PaHoyNetworkingConstruct;
   public readonly database: PaHoyDatabaseConstruct;
-  public readonly auth: PaHoyAuthConstruct;
+  // public readonly auth: PaHoyAuthConstruct; // DISABLED: Cognito removed
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
   public readonly spaHosting: PaHoySpaHostingConstruct;
@@ -38,10 +38,11 @@ export class PaHoyInfraStack extends cdk.Stack {
       );
     }
 
-    // Validar googleClientId
-    if (!props.googleClientId || props.googleClientId.trim() === '') {
-      throw new Error('googleClientId es requerido');
-    }
+    // DISABLED: Cognito removed
+    // // Validar googleClientId
+    // if (!props.googleClientId || props.googleClientId.trim() === '') {
+    //   throw new Error('googleClientId es requerido');
+    // }
 
     // Validar githubOrg
     if (!props.githubOrg || props.githubOrg.trim() === '') {
@@ -53,10 +54,11 @@ export class PaHoyInfraStack extends cdk.Stack {
       throw new Error('githubRepo es requerido');
     }
 
-    // Leer Google client secret desde Secrets Manager
-    const googleClientSecret = cdk.SecretValue.secretsManager(
-      'PaHoyGoogleOAuthSecret',
-    );
+    // DISABLED: Cognito removed
+    // // Leer Google client secret desde Secrets Manager
+    // const googleClientSecret = cdk.SecretValue.secretsManager(
+    //   'PaHoyGoogleOAuthSecret',
+    // );
 
     // Instanciar constructs
     this.networking = new PaHoyNetworkingConstruct(this, 'Networking');
@@ -66,11 +68,12 @@ export class PaHoyInfraStack extends cdk.Stack {
       environment: props.environment,
     });
 
-    this.auth = new PaHoyAuthConstruct(this, 'Auth', {
-      environment: props.environment,
-      googleClientId: props.googleClientId,
-      googleClientSecret,
-    });
+    // DISABLED: Cognito removed
+    // this.auth = new PaHoyAuthConstruct(this, 'Auth', {
+    //   environment: props.environment,
+    //   googleClientId: props.googleClientId,
+    //   googleClientSecret,
+    // });
 
     this.elasticBeanstalk = new PaHoyElasticBeanstalkConstruct(this, 'ElasticBeanstalk', {
       vpc: this.networking.vpc,
@@ -114,17 +117,18 @@ export class PaHoyInfraStack extends cdk.Stack {
       value: this.database.secret?.secretName ?? 'No secret found',
     });
 
-    new cdk.CfnOutput(this, 'PaHoyUserPoolId', {
-      value: this.auth.userPool.userPoolId,
-    });
+    // DISABLED: Cognito removed
+    // new cdk.CfnOutput(this, 'PaHoyUserPoolId', {
+    //   value: this.auth.userPool.userPoolId,
+    // });
 
-    new cdk.CfnOutput(this, 'PaHoyUserPoolClientId', {
-      value: this.auth.userPoolClient.userPoolClientId,
-    });
+    // new cdk.CfnOutput(this, 'PaHoyUserPoolClientId', {
+    //   value: this.auth.userPoolClient.userPoolClientId,
+    // });
 
-    new cdk.CfnOutput(this, 'PaHoyLoginDomainUrl', {
-      value: this.auth.domain.domainName,
-    });
+    // new cdk.CfnOutput(this, 'PaHoyLoginDomainUrl', {
+    //   value: this.auth.domain.domainName,
+    // });
 
     new cdk.CfnOutput(this, 'PaHoyGitHubActionsRoleArn', {
       value: this.githubOidc.deployRole.roleArn,
