@@ -10,6 +10,7 @@ export interface PaHoyElasticBeanstalkProps {
   readonly dbSecret: secretsmanager.ISecret;
   readonly applicationName?: string;  // default: 'pahoy-app'
   readonly environmentName?: string;  // default: 'pahoy-env'
+  readonly wsgiPath?: string;  // default: 'pahoy.wsgi:application'
 }
 
 export class PaHoyElasticBeanstalkConstruct extends Construct {
@@ -129,6 +130,11 @@ export class PaHoyElasticBeanstalkConstruct extends Construct {
           namespace: 'aws:elasticbeanstalk:environment',
           optionName: 'ServiceRole',
           value: this.serviceRole.roleArn,
+        },
+        {
+          namespace: 'aws:elasticbeanstalk:container:python',
+          optionName: 'WSGIPath',
+          value: props.wsgiPath ?? 'pahoy.wsgi:application',
         },
       ],
     });
