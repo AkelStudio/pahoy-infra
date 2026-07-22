@@ -135,4 +135,69 @@ describe('PaHoyElasticBeanstalkConstruct', () => {
       ]),
     });
   });
+
+  test('All 8 existing option settings are preserved in EB Environment (Req 3.1, 3.2, 3.3, 3.4)', () => {
+    // **Validates: Requirements 3.1, 3.2, 3.3, 3.4**
+    // Preservation property: verifies ALL existing option settings remain present.
+    // This test must PASS on unfixed code to serve as a regression guard.
+    template.hasResourceProperties('AWS::ElasticBeanstalk::Environment', {
+      OptionSettings: Match.arrayWith([
+        Match.objectLike({
+          Namespace: 'aws:ec2:vpc',
+          OptionName: 'VPCId',
+          Value: Match.anyValue(),
+        }),
+        Match.objectLike({
+          Namespace: 'aws:ec2:vpc',
+          OptionName: 'Subnets',
+          Value: Match.anyValue(),
+        }),
+        Match.objectLike({
+          Namespace: 'aws:ec2:vpc',
+          OptionName: 'AssociatePublicIpAddress',
+          Value: 'true',
+        }),
+        Match.objectLike({
+          Namespace: 'aws:autoscaling:launchconfiguration',
+          OptionName: 'IamInstanceProfile',
+          Value: Match.anyValue(),
+        }),
+        Match.objectLike({
+          Namespace: 'aws:autoscaling:launchconfiguration',
+          OptionName: 'SecurityGroups',
+          Value: Match.anyValue(),
+        }),
+        Match.objectLike({
+          Namespace: 'aws:autoscaling:launchconfiguration',
+          OptionName: 'InstanceType',
+          Value: 't3.micro',
+        }),
+        Match.objectLike({
+          Namespace: 'aws:elasticbeanstalk:environment',
+          OptionName: 'EnvironmentType',
+          Value: 'SingleInstance',
+        }),
+        Match.objectLike({
+          Namespace: 'aws:elasticbeanstalk:environment',
+          OptionName: 'ServiceRole',
+          Value: Match.anyValue(),
+        }),
+      ]),
+    });
+  });
+
+  test('Environment contains WSGIPath option setting for Python container (Req 1.1, 2.1)', () => {
+    // **Validates: Requirements 1.1, 2.1**
+    // Bug condition exploration: verifies the CfnEnvironment includes WSGIPath.
+    // On unfixed code this test is EXPECTED TO FAIL, confirming the bug exists.
+    template.hasResourceProperties('AWS::ElasticBeanstalk::Environment', {
+      OptionSettings: Match.arrayWith([
+        Match.objectLike({
+          Namespace: 'aws:elasticbeanstalk:container:python',
+          OptionName: 'WSGIPath',
+          Value: 'pahoy.wsgi:application',
+        }),
+      ]),
+    });
+  });
 });
