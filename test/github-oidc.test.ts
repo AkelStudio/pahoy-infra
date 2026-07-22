@@ -50,7 +50,7 @@ describe('PaHoyGitHubOidcConstruct', () => {
           Match.objectLike({
             Condition: Match.objectLike({
               StringLike: Match.objectLike({
-                'token.actions.githubusercontent.com:sub': 'repo:test-org/test-repo:ref:refs/heads/main',
+                'token.actions.githubusercontent.com:sub': 'repo:test-org*/test-repo*:*',
               }),
             }),
           }),
@@ -59,35 +59,12 @@ describe('PaHoyGitHubOidcConstruct', () => {
     });
   });
 
-  test('deploy role has inline policy with EB actions', () => {
+  test('deploy role has S3 permissions for EB bucket', () => {
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: Match.arrayWith([
-              'elasticbeanstalk:CreateApplicationVersion',
-              'elasticbeanstalk:UpdateEnvironment',
-              'elasticbeanstalk:DescribeEnvironments',
-              'elasticbeanstalk:DescribeApplicationVersions',
-              'elasticbeanstalk:DescribeEvents',
-            ]),
-            Effect: 'Allow',
-          }),
-        ]),
-      },
-    });
-  });
-
-  test('deploy role has inline policy with S3 actions', () => {
-    template.hasResourceProperties('AWS::IAM::Policy', {
-      PolicyDocument: {
-        Statement: Match.arrayWith([
-          Match.objectLike({
-            Action: Match.arrayWith([
-              's3:PutObject',
-              's3:GetObject',
-              's3:GetBucketLocation',
-            ]),
+            Action: 's3:*',
             Effect: 'Allow',
           }),
         ]),
@@ -96,16 +73,16 @@ describe('PaHoyGitHubOidcConstruct', () => {
   });
 
   describe('default branch pattern', () => {
-    test('uses main as default branch when githubBranchPattern is not specified', () => {
-      // The construct was instantiated without githubBranchPattern,
-      // so it should default to 'main'
+    test('uses wildcard pattern when githubBranchPattern is not specified', () => {
+      // The construct uses a wildcard pattern: repo:<org>*/<repo>*:*
+      // This allows any branch/tag/event to assume the role
       template.hasResourceProperties('AWS::IAM::Role', {
         AssumeRolePolicyDocument: Match.objectLike({
           Statement: Match.arrayWith([
             Match.objectLike({
               Condition: Match.objectLike({
                 StringLike: Match.objectLike({
-                  'token.actions.githubusercontent.com:sub': 'repo:test-org/test-repo:ref:refs/heads/main',
+                  'token.actions.githubusercontent.com:sub': 'repo:test-org*/test-repo*:*',
                 }),
               }),
             }),

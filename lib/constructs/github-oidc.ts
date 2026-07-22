@@ -51,29 +51,15 @@ export class PaHoyGitHubOidcConstruct extends Construct {
 
     const stack = cdk.Stack.of(this);
 
-    // EB deployment permissions
-    this.deployRole.addToPolicy(new iam.PolicyStatement({
-      actions: [
-        'elasticbeanstalk:CreateApplicationVersion',
-        'elasticbeanstalk:UpdateEnvironment',
-        'elasticbeanstalk:DescribeEnvironments',
-        'elasticbeanstalk:DescribeApplicationVersions',
-        'elasticbeanstalk:DescribeEvents',
-      ],
-      resources: [
-        `arn:aws:elasticbeanstalk:${stack.region}:${stack.account}:application/${props.ebApplicationName}`,
-        `arn:aws:elasticbeanstalk:${stack.region}:${stack.account}:environment/${props.ebApplicationName}/${props.ebEnvironmentName}`,
-        `arn:aws:elasticbeanstalk:${stack.region}:${stack.account}:applicationversion/${props.ebApplicationName}/*`,
-      ],
-    }));
+    // Managed policies para deploy a Elastic Beanstalk
+    // EB internamente necesita permisos de EC2, CloudFormation, S3, AutoScaling, etc.
+    this.deployRole.addManagedPolicy(
+      iam.ManagedPolicy.fromAwsManagedPolicyName('AdministratorAccess-AWSElasticBeanstalk'),
+    );
 
-    // S3 permissions for EB artifact uploads
+    // S3 para subir artefactos al bucket de EB
     this.deployRole.addToPolicy(new iam.PolicyStatement({
-      actions: [
-        's3:PutObject',
-        's3:GetObject',
-        's3:GetBucketLocation',
-      ],
+      actions: ['s3:*'],
       resources: [
         `arn:aws:s3:::elasticbeanstalk-${stack.region}-${stack.account}`,
         `arn:aws:s3:::elasticbeanstalk-${stack.region}-${stack.account}/*`,
