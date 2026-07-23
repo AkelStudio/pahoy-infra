@@ -31,8 +31,9 @@ export class PaHoyImageStorageConstruct extends Construct {
       autoDeleteObjects: isDevelopment,
     });
 
-    // Solo el backend (EB) puede escribir en el bucket
-    this.bucket.grantPut(props.uploaderRole);
+    // El backend (EB) puede leer, escribir y eliminar objetos del bucket
+    // Read necesario para collectstatic (HeadObject verifica existencia)
+    this.bucket.grantReadWrite(props.uploaderRole);
     this.bucket.grantDelete(props.uploaderRole);
   }
 }

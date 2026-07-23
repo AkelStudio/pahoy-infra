@@ -30,6 +30,7 @@ export class PaHoyDatabaseConstruct extends Construct {
       vpcSubnets: {
         subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
       },
+      databaseName: 'pahoy',
       allocatedStorage: 20,
       storageType: rds.StorageType.GP3,
       maxAllocatedStorage: 20,
