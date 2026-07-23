@@ -100,9 +100,12 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     expect(outputEntry![1].Value).toBe('api.pahoy.online');
   });
 
-  test('stack includes AWS::Route53::RecordSet resource (DNS construct integration)', () => {
+  test('stack includes AWS::Route53::RecordSet resources for CloudFront (A/AAAA alias records)', () => {
     template.hasResourceProperties('AWS::Route53::RecordSet', {
-      Type: 'CNAME',
+      Type: 'A',
+    });
+    template.hasResourceProperties('AWS::Route53::RecordSet', {
+      Type: 'AAAA',
     });
   });
 });

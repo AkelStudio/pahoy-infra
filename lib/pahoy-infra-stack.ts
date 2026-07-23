@@ -9,6 +9,7 @@ import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 import { PaHoyBillingConstruct } from './constructs/billing';
 import { PaHoySpaHostingConstruct } from './constructs/spa-hosting';
 import { PaHoyImageStorageConstruct } from './constructs/image-storage';
+import { PaHoyApiCloudFrontConstruct } from './constructs/api-cloudfront';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
@@ -27,6 +28,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly dns: PaHoyDnsConstruct;
   public readonly spaHosting: PaHoySpaHostingConstruct;
   public readonly imageStorage: PaHoyImageStorageConstruct;
+  public readonly apiCloudFront: PaHoyApiCloudFrontConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
   public readonly billing: PaHoyBillingConstruct;
 
@@ -85,6 +87,17 @@ export class PaHoyInfraStack extends cdk.Stack {
 
     this.dns = new PaHoyDnsConstruct(this, 'Dns', {
       environmentUrl: this.elasticBeanstalk.environment.attrEndpointUrl,
+    });
+
+    // API CloudFront: HTTPS termination for api.pahoy.online
+    // The EB CNAME includes a hash (e.g., eba-xxx) assigned at environment creation.
+    // It's stable for the lifetime of the environment. Pass via context to avoid hardcoding.
+    const ebDomainName = this.node.tryGetContext('ebDomainName')
+      ?? 'pahoy-env.eba-tapy5xir.us-east-1.elasticbeanstalk.com';
+
+    this.apiCloudFront = new PaHoyApiCloudFrontConstruct(this, 'ApiCloudFront', {
+      ebDomainName,
+      hostedZone: this.dns.hostedZone,
     });
 
     // SPA Hosting: S3 + CloudFront (replaces Amplify)

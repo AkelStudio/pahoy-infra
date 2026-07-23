@@ -1,4 +1,3 @@
-import * as cdk from 'aws-cdk-lib';
 import * as route53 from 'aws-cdk-lib/aws-route53';
 import { Construct } from 'constructs';
 
@@ -15,9 +14,6 @@ export class PaHoyDnsConstruct extends Construct {
   /** Referencia a la Hosted Zone importada */
   public readonly hostedZone: route53.IHostedZone;
 
-  /** Registro CNAME creado para api.pahoy.online */
-  public readonly cnameRecord: route53.CnameRecord;
-
   constructor(scope: Construct, id: string, props: PaHoyDnsProps) {
     super(scope, id);
 
@@ -30,11 +26,8 @@ export class PaHoyDnsConstruct extends Construct {
       zoneName: 'pahoy.online',
     });
 
-    this.cnameRecord = new route53.CnameRecord(this, 'ApiCnameRecord', {
-      zone: this.hostedZone,
-      recordName: 'api',
-      domainName: props.environmentUrl,
-      ttl: cdk.Duration.seconds(300),
-    });
+    // NOTE: CNAME record for api.pahoy.online removed.
+    // API DNS is now handled by A/AAAA alias records in the ApiCloudFront construct,
+    // which points to the CloudFront distribution for HTTPS termination.
   }
 }
