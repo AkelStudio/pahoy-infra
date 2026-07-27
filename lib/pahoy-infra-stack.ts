@@ -101,10 +101,14 @@ export class PaHoyInfraStack extends cdk.Stack {
     });
 
     // SPA Hosting: S3 + CloudFront (replaces Amplify)
+    const spaWebAclArn = this.node.tryGetContext('spaWebAclArn')
+      ?? 'arn:aws:wafv2:us-east-1:578109960056:global/webacl/CreatedByCloudFront-915199f2/3a9623cc-4154-48d7-91af-2e2c19700701';
+
     this.spaHosting = new PaHoySpaHostingConstruct(this, 'SpaHosting', {
-      domainName: 'pahoy.online',
+      domainName: 'app.pahoy.online',
       hostedZone: this.dns.hostedZone,
       environment: props.environment,
+      webAclId: spaWebAclArn,
     });
 
     // Image storage: S3 bucket publico para imagenes del sitio

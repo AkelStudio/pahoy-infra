@@ -9,7 +9,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 
 export interface PaHoySpaHostingProps {
-  /** Domain name for the SPA (e.g., 'pahoy.online') */
+  /** Domain name for the SPA (e.g., 'app.pahoy.online') */
   readonly domainName: string;
 
   /** Route 53 hosted zone for DNS records */
@@ -17,6 +17,9 @@ export interface PaHoySpaHostingProps {
 
   /** Deployment environment */
   readonly environment?: 'development' | 'production';
+
+  /** ARN del Web ACL de WAFv2 asociado a la distribución (requerido si CloudFront tiene un pricing plan) */
+  readonly webAclId?: string;
 }
 
 /**
@@ -83,6 +86,7 @@ export class PaHoySpaHostingConstruct extends Construct {
       defaultRootObject: 'index.html',
       domainNames: [props.domainName],
       certificate: this.certificate,
+      webAclId: props.webAclId,
       // SPA routing: return index.html for 403 and 404 (S3 returns 403 for missing keys with OAC)
       errorResponses: [
         {
@@ -106,6 +110,7 @@ export class PaHoySpaHostingConstruct extends Construct {
     // A record (IPv4)
     new route53.ARecord(this, 'SpaARecord', {
       zone: props.hostedZone,
+      recordName: props.domainName,
       target: route53.RecordTarget.fromAlias(
         new route53_targets.CloudFrontTarget(this.distribution),
       ),
@@ -114,6 +119,7 @@ export class PaHoySpaHostingConstruct extends Construct {
     // AAAA record (IPv6)
     new route53.AaaaRecord(this, 'SpaAaaaRecord', {
       zone: props.hostedZone,
+      recordName: props.domainName,
       target: route53.RecordTarget.fromAlias(
         new route53_targets.CloudFrontTarget(this.distribution),
       ),
