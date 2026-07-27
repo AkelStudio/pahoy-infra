@@ -27,6 +27,7 @@ export class PaHoyInfraStack extends cdk.Stack {
   public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
   public readonly dns: PaHoyDnsConstruct;
   public readonly spaHosting: PaHoySpaHostingConstruct;
+  public readonly landingHosting: PaHoySpaHostingConstruct;
   public readonly imageStorage: PaHoyImageStorageConstruct;
   public readonly apiCloudFront: PaHoyApiCloudFrontConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
@@ -111,6 +112,13 @@ export class PaHoyInfraStack extends cdk.Stack {
       webAclId: spaWebAclArn,
     });
 
+    // Landing page: S3 + CloudFront para pahoy.online (sitio estático HTML/CSS/JS)
+    this.landingHosting = new PaHoySpaHostingConstruct(this, 'LandingHosting', {
+      domainName: 'pahoy.online',
+      hostedZone: this.dns.hostedZone,
+      environment: props.environment,
+    });
+
     // Image storage: S3 bucket publico para imagenes del sitio
     this.imageStorage = new PaHoyImageStorageConstruct(this, 'ImageStorage', {
       environment: props.environment,
@@ -126,6 +134,9 @@ export class PaHoyInfraStack extends cdk.Stack {
       githubFrontendRepo: 'pahoy-front',
       spaBucketArn: this.spaHosting.bucket.bucketArn,
       cloudFrontDistributionArn: `arn:aws:cloudfront::${this.account}:distribution/${this.spaHosting.distribution.distributionId}`,
+      githubLandingRepo: 'pahoy-landing',
+      landingBucketArn: this.landingHosting.bucket.bucketArn,
+      landingCloudFrontDistributionArn: `arn:aws:cloudfront::${this.account}:distribution/${this.landingHosting.distribution.distributionId}`,
     });
 
     // Billing monitoring
@@ -193,6 +204,26 @@ export class PaHoyInfraStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'PaHoyCloudFrontDistributionId', {
       value: this.spaHosting.distribution.distributionId,
       description: 'CloudFront distribution ID (invalidate after deploy: aws cloudfront create-invalidation)',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyLandingUrl', {
+      value: `https://${this.landingHosting.fullDomain}`,
+      description: 'URL of the PaHoy landing page',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyLandingBucketName', {
+      value: this.landingHosting.bucket.bucketName,
+      description: 'S3 bucket for landing page static files (deploy with: aws s3 sync dist/ s3://BUCKET)',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyLandingCloudFrontDistributionId', {
+      value: this.landingHosting.distribution.distributionId,
+      description: 'CloudFront distribution ID for landing page',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyGitHubActionsLandingRoleArn', {
+      value: this.githubOidc.landingDeployRole?.roleArn ?? 'N/A',
+      description: 'IAM role ARN for pahoy-landing GitHub Actions to deploy to S3+CloudFront',
     });
 
     new cdk.CfnOutput(this, 'PaHoyImagesBucketName', {

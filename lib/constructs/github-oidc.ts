@@ -14,12 +14,19 @@ export interface PaHoyGitHubOidcProps {
   readonly spaBucketArn?: string;
   /** CloudFront distribution ARN (needed for frontend cache invalidation) */
   readonly cloudFrontDistributionArn?: string;
+  /** Landing page repo name (e.g. 'pahoy-landing') for landing deploy role */
+  readonly githubLandingRepo?: string;
+  /** S3 bucket ARN for landing page static assets */
+  readonly landingBucketArn?: string;
+  /** CloudFront distribution ARN for landing page cache invalidation */
+  readonly landingCloudFrontDistributionArn?: string;
 }
 
 export class PaHoyGitHubOidcConstruct extends Construct {
   public readonly oidcProvider: iam.OpenIdConnectProvider;
   public readonly deployRole: iam.Role;
   public readonly frontendDeployRole?: iam.Role;
+  public readonly landingDeployRole?: iam.Role;
 
   constructor(scope: Construct, id: string, props: PaHoyGitHubOidcProps) {
     super(scope, id);
@@ -104,6 +111,48 @@ export class PaHoyGitHubOidcConstruct extends Construct {
             'cloudfront:ListInvalidations',
           ],
           resources: [props.cloudFrontDistributionArn],
+        }));
+      }
+    }
+
+    // Landing page deploy role (pahoy-landing → S3 + CloudFront)
+    if (props.githubLandingRepo && props.landingBucketArn) {
+      this.landingDeployRole = new iam.Role(this, 'GitHubActionsLandingDeployRole', {
+        assumedBy: new iam.OpenIdConnectPrincipal(this.oidcProvider, {
+          'StringEquals': {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+          },
+          'StringLike': {
+            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}*/${props.githubLandingRepo}*:*`,
+          },
+        }),
+        description: 'IAM role for GitHub Actions to deploy landing page to S3 + CloudFront',
+      });
+
+      // S3 permissions for landing deploy (aws s3 sync)
+      this.landingDeployRole.addToPolicy(new iam.PolicyStatement({
+        actions: [
+          's3:PutObject',
+          's3:GetObject',
+          's3:DeleteObject',
+          's3:ListBucket',
+          's3:GetBucketLocation',
+        ],
+        resources: [
+          props.landingBucketArn,
+          `${props.landingBucketArn}/*`,
+        ],
+      }));
+
+      // CloudFront invalidation permissions
+      if (props.landingCloudFrontDistributionArn) {
+        this.landingDeployRole.addToPolicy(new iam.PolicyStatement({
+          actions: [
+            'cloudfront:CreateInvalidation',
+            'cloudfront:GetInvalidation',
+            'cloudfront:ListInvalidations',
+          ],
+          resources: [props.landingCloudFrontDistributionArn],
         }));
       }
     }
