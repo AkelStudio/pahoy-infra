@@ -5,152 +5,138 @@ Infraestructura AWS para PaHoy, desplegada con AWS CDK (TypeScript).
 ## Arquitectura
 
 ```
-                    ┌─────────────────────────────────────┐
-                    │          pahoy.online (Route 53)     │
-                    └──────┬────────────────────┬─────────┘
-                           │                    │
-                    A/AAAA alias            CNAME record
-                           │                    │
-                           ▼                    ▼
-              ┌────────────────────┐   ┌──────────────────┐
-              │    CloudFront      │   │ Elastic Beanstalk │
-              │  (HTTPS, HTTP/2+3) │   │  (Python API)     │
-              │  pahoy.online      │   │  api.pahoy.online │
-              └────────┬───────────┘   └────────┬─────────┘
-                       │ OAC                    │
-                       ▼                        │ t3.micro EC2
-              ┌────────────────────┐            │
-              │   S3 Bucket        │            ▼
-              │  (SPA static files)│   ┌──────────────────┐
-              │  Private + OAC     │   │   RDS PostgreSQL  │
-              └────────────────────┘   │  db.t4g.micro     │
-                                       │  (isolated subnet)│
-                                       └──────────────────┘
+                    ┌──────────────────────────────────────────────┐
+                    │           pahoy.online (Route 53)            │
+                    └───┬──────────────────┬──────────────────┬────┘
+                        │                  │                  │
+                   A/AAAA alias       A/AAAA alias       A/AAAA alias
+                   pahoy.online       app.pahoy.online   api.pahoy.online
+                        │                  │                  │
+                        ▼                  ▼                  ▼
+              ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+              │   CloudFront     │ │   CloudFront     │ │   CloudFront     │
+              │   (Landing)      │ │   (SPA App)      │ │   (API)          │
+              │   pahoy.online   │ │  app.pahoy.online│ │  api.pahoy.online│
+              └────────┬─────────┘ └────────┬─────────┘ └────────┬─────────┘
+                       │ OAC                │ OAC                │ HTTP origin
+                       ▼                    ▼                    ▼
+              ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+              │   S3 Bucket      │ │   S3 Bucket      │ │ Elastic Beanstalk│
+              │  (Landing HTML)  │ │  (SPA React)     │ │  (Django API)    │
+              │  pahoy-landing-* │ │  pahoy-spa-*     │ │  t3.micro        │
+              └──────────────────┘ └──────────────────┘ └────────┬─────────┘
+                                                                 │
+                                                                 ▼
+                                                        ┌──────────────────┐
+                                                        │  RDS PostgreSQL   │
+                                                        │  db.t4g.micro     │
+                                                        │ (isolated subnet) │
+                                                        └──────────────────┘
 
-              ┌──────────────────┐
-              │  GitHub OIDC      │
-              │  (CI/CD deploy)   │
+              ┌──────────────────┐     ┌──────────────────────────────────────┐
+              │  GitHub OIDC      │     │  Billing: CloudWatch + Budget + SNS  │
+              │  (3 deploy roles) │     └──────────────────────────────────────┘
               └──────────────────┘
-
-              ┌─────────────────────────────────────────────┐
-              │  Billing: CloudWatch Alarm + Budget + SNS    │
-              └─────────────────────────────────────────────┘
 ```
 
-El stack despliega los siguientes recursos:
+## Dominios
+
+| Dominio | Servicio | Descripcion |
+|---------|----------|-------------|
+| `pahoy.online` | CloudFront + S3 | Landing page (HTML/CSS/JS estatico) |
+| `app.pahoy.online` | CloudFront + S3 | SPA principal (React/Vue) |
+| `api.pahoy.online` | CloudFront + EB | API Django (HTTPS termination via CloudFront) |
+
+## Recursos desplegados
 
 | Recurso | Construct | Descripcion |
 |---------|-----------|-------------|
 | VPC | `PaHoyNetworkingConstruct` | VPC con 2 AZs, subnets publica e isolada, sin NAT Gateway |
 | Base de datos | `PaHoyDatabaseConstruct` | PostgreSQL 18.3 en RDS (db.t4g.micro, 20GB gp3) |
-| Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro en subnet publica |
-| GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + IAM Role para deploys desde GitHub Actions sin credenciales estaticas |
-| DNS | `PaHoyDnsConstruct` | Registro CNAME `api.pahoy.online` → endpoint Elastic Beanstalk, Hosted Zone importada (Route53) |
-| SPA Hosting | `PaHoySpaHostingConstruct` | S3 bucket (privado, OAC) + CloudFront + ACM certificate + Route 53 A/AAAA records |
-| Billing Monitoring | `PaHoyBillingConstruct` | SNS Topic + AWS Budget ($10/mes forecast 80%) + CloudWatch Billing Alarm ($5 threshold) |
+| Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro |
+| API CloudFront | `PaHoyApiCloudFrontConstruct` | HTTPS termination para api.pahoy.online |
+| DNS | `PaHoyDnsConstruct` | Hosted Zone importada (Route53) para pahoy.online |
+| SPA Hosting | `PaHoySpaHostingConstruct` | S3 + CloudFront + ACM + Route53 para app.pahoy.online |
+| Landing Hosting | `PaHoySpaHostingConstruct` | S3 + CloudFront + ACM + Route53 para pahoy.online |
+| Image Storage | `PaHoyImageStorageConstruct` | S3 bucket publico para imagenes del sitio |
+| GitHub OIDC | `PaHoyGitHubOidcConstruct` | OIDC Provider + 3 IAM Roles (backend, frontend, landing) |
+| Billing | `PaHoyBillingConstruct` | SNS Topic + AWS Budget ($10/mes) + CloudWatch Alarm ($5) |
 
-> **Nota:** Cognito (autenticacion) fue deshabilitado. El construct `PaHoyAuthConstruct` permanece en el codigo comentado para referencia futura.
+> **Nota:** Cognito (autenticacion) fue deshabilitado. El construct `PaHoyAuthConstruct` permanece en el codigo para referencia futura.
 
 ## Prerequisitos
 
 - Node.js >= 18
 - AWS CDK CLI (`npm install -g aws-cdk`)
 - Cuenta AWS con credenciales configuradas
-- Repositorio de GitHub configurado (org/repo) para deployments via GitHub Actions
-- Una Hosted Zone existente en Route53 para `pahoy.online` (ID: `Z028586932K1LAHMW95VE`)
+- Hosted Zone existente en Route53 para `pahoy.online` (ID: `Z028586932K1LAHMW95VE`)
 
-## SPA Hosting (S3 + CloudFront)
-
-El construct `PaHoySpaHostingConstruct` sirve la Single Page Application desde S3 via CloudFront con:
-
-- **S3 bucket privado** — sin acceso publico, solo CloudFront via Origin Access Control (OAC)
-- **CloudFront** — HTTPS obligatorio, HTTP/2+3, TLS 1.2+, security headers
-- **ACM certificate** — SSL/TLS gratuito para `pahoy.online`, validacion DNS automatica
-- **SPA routing** — errores 403/404 retornan `/index.html` para que el router client-side maneje las rutas
-- **Route 53** — registros A + AAAA (alias) apuntando a CloudFront
-
-### Deploy del frontend
-
-El deploy es manual o desde CI/CD (no requiere GitHub token ni deploy keys):
+## Despliegue
 
 ```bash
-# Build del SPA
-cd pahoy-front && npm run build
+# Instalar dependencias
+npm install
 
-# Sync a S3
-aws s3 sync dist/ s3://BUCKET_NAME --delete
+# Sintetizar el template
+npx cdk synth \
+  -c githubOrg=TU_ORG \
+  -c githubRepo=TU_REPO \
+  -c alertEmail=tu@email.com
 
-# Invalidar cache de CloudFront
-aws cloudfront create-invalidation \
-  --distribution-id DISTRIBUTION_ID \
-  --paths "/*"
+# Desplegar
+npx cdk deploy \
+  -c githubOrg=TU_ORG \
+  -c githubRepo=TU_REPO \
+  -c alertEmail=tu@email.com
+
+# Produccion
+npx cdk deploy \
+  -c githubOrg=TU_ORG \
+  -c githubRepo=TU_REPO \
+  -c alertEmail=tu@email.com \
+  -c env=production
 ```
 
-Los valores de `BUCKET_NAME` y `DISTRIBUTION_ID` se obtienen de los outputs del stack:
-- `PaHoySpaBucketName`
-- `PaHoyCloudFrontDistributionId`
+## Parametros de contexto
 
-### GitHub Actions workflow para el frontend
+| Parametro | Requerido | Default | Descripcion |
+|-----------|-----------|---------|-------------|
+| `githubOrg` | Si | - | Organizacion o usuario de GitHub |
+| `githubRepo` | Si | - | Nombre del repositorio backend |
+| `githubBranch` | No | `main` | Branch autorizado para deploy |
+| `env` | No | `development` | Ambiente (`development` o `production`) |
+| `alertEmail` | Si | - | Email para alertas de billing |
+| `ebDomainName` | No | `pahoy-env.eba-tapy5xir.us-east-1.elasticbeanstalk.com` | CNAME del environment EB |
+| `spaWebAclArn` | No | *(hardcoded)* | ARN del Web ACL de WAFv2 para la SPA |
 
-```yaml
-# .github/workflows/deploy-frontend.yml
-name: Deploy Frontend
+## Outputs del Stack
 
-on:
-  push:
-    branches: [main]
+| Output | Descripcion |
+|--------|-------------|
+| `PaHoyDbSecretName` | Nombre del secret con credenciales de la DB |
+| `PaHoyGitHubActionsRoleArn` | IAM Role para deploy backend (EB) |
+| `PaHoyGitHubActionsFrontendRoleArn` | IAM Role para deploy frontend (app.pahoy.online) |
+| `PaHoyGitHubActionsLandingRoleArn` | IAM Role para deploy landing (pahoy.online) |
+| `PaHoyEbApplicationName` | Nombre de la aplicacion EB |
+| `PaHoyEbEnvironmentName` | Nombre del environment EB |
+| `PaHoyAwsRegion` | Region AWS del stack |
+| `PaHoyApiDomainUrl` | Dominio de la API |
+| `PaHoySpaUrl` | URL del frontend SPA |
+| `PaHoySpaBucketName` | Bucket S3 del frontend SPA |
+| `PaHoyCloudFrontDistributionId` | CloudFront distribution ID del SPA |
+| `PaHoyLandingUrl` | URL de la landing page |
+| `PaHoyLandingBucketName` | Bucket S3 de la landing page |
+| `PaHoyLandingCloudFrontDistributionId` | CloudFront distribution ID de la landing |
+| `PaHoyImagesBucketName` | Bucket S3 para imagenes |
+| `PaHoyImagesBucketUrl` | URL base para imagenes publicas |
+| `PaHoyBillingTopicArn` | ARN del SNS Topic de billing |
 
-permissions:
-  id-token: write
-  contents: read
+## GitHub Actions - Configuracion por repositorio
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-      - run: npm run build
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: us-east-1
-
-      - name: Deploy to S3
-        run: aws s3 sync dist/ s3://${{ secrets.S3_BUCKET }} --delete
-
-      - name: Invalidate CloudFront
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
-            --paths "/*"
-```
-
-### Free Tier de CloudFront (siempre gratis)
-
-| Recurso | Limite gratuito | Notas |
-|---------|----------------|-------|
-| Data transfer out | 1 TB/mes | **No expira** |
-| HTTP/HTTPS requests | 10,000,000/mes | **No expira** |
-| CloudFront invalidations | 1,000 paths/mes | Usar `/*` = 1 path por deploy |
-
-## Configuracion de GitHub Actions (Backend)
-
-El stack crea un IAM OIDC Provider y un Role que permite a GitHub Actions hacer deploy a Elastic Beanstalk sin credenciales estaticas.
-
-### Uso en el repositorio del backend
+### Backend (`pahoy-backend`) - Deploy a Elastic Beanstalk
 
 ```yaml
-# .github/workflows/deploy.yml
-name: Deploy to Elastic Beanstalk
-
+name: Deploy Backend
 on:
   push:
     branches: [main]
@@ -186,114 +172,141 @@ jobs:
           deployment_package: deploy.zip
 ```
 
-### Secrets requeridos en GitHub
+**Secrets:** `AWS_ROLE_ARN` = output `PaHoyGitHubActionsRoleArn`
 
-| Secret | Valor | Descripcion |
-|--------|-------|-------------|
-| `AWS_ROLE_ARN` | Output `PaHoyGitHubActionsRoleArn` | ARN del role para GitHub OIDC |
-| `S3_BUCKET` | Output `PaHoySpaBucketName` | Bucket S3 del frontend |
-| `CLOUDFRONT_DISTRIBUTION_ID` | Output `PaHoyCloudFrontDistributionId` | Distribution ID para invalidaciones |
+### Frontend (`pahoy-front`) - Deploy a app.pahoy.online
 
-## Despliegue
+```yaml
+name: Deploy Frontend
+on:
+  push:
+    branches: [main]
 
-```bash
-# Instalar dependencias
-npm install
+permissions:
+  id-token: write
+  contents: read
 
-# Sintetizar el template
-npx cdk synth \
-  -c githubOrg=TU_ORG \
-  -c githubRepo=TU_REPO \
-  -c alertEmail=tu@email.com
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
 
-# Desplegar
-npx cdk deploy --require-approval never \
-  -c githubOrg=TU_ORG \
-  -c githubRepo=TU_REPO \
-  -c alertEmail=tu@email.com
+      - run: npm ci
+      - run: npm run build
 
-# Produccion
-npx cdk deploy --require-approval never \
-  -c githubOrg=TU_ORG \
-  -c githubRepo=TU_REPO \
-  -c alertEmail=tu@email.com \
-  -c env=production
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Deploy to S3
+        run: aws s3 sync dist/ s3://${{ secrets.S3_BUCKET }} --delete
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
 ```
 
-## Parametros de contexto
+**Secrets:**
+| Secret | Valor (output del stack) |
+|--------|--------------------------|
+| `AWS_ROLE_ARN` | `PaHoyGitHubActionsFrontendRoleArn` |
+| `S3_BUCKET` | `PaHoySpaBucketName` |
+| `CLOUDFRONT_DISTRIBUTION_ID` | `PaHoyCloudFrontDistributionId` |
 
-| Parametro | Requerido | Default | Descripcion |
-|-----------|-----------|---------|-------------|
-| `githubOrg` | Si | - | Organizacion o usuario de GitHub |
-| `githubRepo` | Si | - | Nombre del repositorio backend (EB deploy) |
-| `githubBranch` | No | `main` | Branch autorizado para deploy |
-| `env` | No | `development` | Ambiente (`development` o `production`) |
-| `alertEmail` | Si | - | Email para recibir alertas de billing |
+### Landing (`pahoy-landing`) - Deploy a pahoy.online
 
-Tambien se pueden pasar como variables de entorno: `GITHUB_ORG`, `GITHUB_REPO`, `GITHUB_BRANCH`, `ALERT_EMAIL`.
+```yaml
+name: Deploy Landing
+on:
+  push:
+    branches: [main]
 
-## Outputs del Stack
+permissions:
+  id-token: write
+  contents: read
 
-| Output | Descripcion |
-|--------|-------------|
-| `PaHoyDbSecretName` | Nombre del secret con las credenciales de la base de datos |
-| `PaHoyGitHubActionsRoleArn` | ARN del IAM Role para GitHub Actions |
-| `PaHoyGitHubActionsFrontendRoleArn` | ARN del IAM Role para deploy del frontend |
-| `PaHoyEbApplicationName` | Nombre de la aplicacion Elastic Beanstalk |
-| `PaHoyEbEnvironmentName` | Nombre del environment Elastic Beanstalk |
-| `PaHoyAwsRegion` | Region AWS donde esta desplegado el stack |
-| `PaHoyApiDomainUrl` | Dominio de la API (api.pahoy.online) |
-| `PaHoySpaUrl` | URL del frontend SPA (https://pahoy.online) |
-| `PaHoySpaBucketName` | Nombre del bucket S3 para deploy del frontend |
-| `PaHoyCloudFrontDistributionId` | ID de la distribucion CloudFront |
-| `PaHoyBillingTopicArn` | ARN del SNS Topic de alertas de billing |
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Sync to S3
+        run: aws s3 sync . s3://${{ secrets.S3_BUCKET }} --delete --exclude ".git/*" --exclude ".github/*"
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+```
+
+**Secrets:**
+| Secret | Valor (output del stack) |
+|--------|--------------------------|
+| `AWS_ROLE_ARN` | `PaHoyGitHubActionsLandingRoleArn` |
+| `S3_BUCKET` | `PaHoyLandingBucketName` |
+| `CLOUDFRONT_DISTRIBUTION_ID` | `PaHoyLandingCloudFrontDistributionId` |
 
 ## Consideraciones de Free Tier
 
-Este proyecto esta optimizado para mantenerse dentro del free tier de AWS:
-
-- **CloudFront**: 1 TB transfer/mes + 10M requests/mes **siempre gratis** (no expira)
-- **S3**: 5 GB storage + 20,000 GET + 2,000 PUT gratis (12 meses)
-- **ACM**: Certificados gratuitos cuando se usan con CloudFront
-- **RDS**: Instancia `db.t4g.micro` con 750 horas/mes gratuitas + 20GB storage (12 meses)
-- **EC2/EB**: Instancia `t3.micro` con 750 hrs/mes gratuitas (12 meses). El servicio EB es gratis.
-- **VPC**: Sin NAT Gateways (que cuestan ~$32/mes). Subnets isoladas para RDS.
-- **IAM/OIDC**: Sin costo
-- **Route 53**: $0.50/mes por hosted zone (sin free tier)
-- **Secrets Manager**: $0.40/secret/mes despues del trial de 30 dias
-- **CloudWatch Alarms**: 1 de 10 gratuitas
-- **AWS Budgets**: 2 de 2 gratuitos (1 CDK + 1 manual)
-- **SNS Email**: Incluido en las 1,000 notificaciones gratuitas/mes
+| Recurso | Limite gratuito | Expira |
+|---------|----------------|--------|
+| CloudFront | 1 TB transfer + 10M requests/mes | Nunca |
+| S3 | 5 GB + 20,000 GET + 2,000 PUT | 12 meses |
+| ACM | Certificados gratuitos con CloudFront | Nunca |
+| RDS | db.t4g.micro 750 hrs/mes + 20GB | 12 meses |
+| EC2/EB | t3.micro 750 hrs/mes | 12 meses |
+| VPC | Sin NAT Gateway (ahorro ~$32/mes) | N/A |
+| IAM/OIDC | Sin costo | Nunca |
+| Route 53 | $0.50/mes por hosted zone | Sin free tier |
+| Secrets Manager | $0.40/secret/mes | 30 dias trial |
+| CloudWatch | 10 alarmas gratuitas | Nunca |
+| Budgets | 2 gratuitos | Nunca |
 
 **Costo mensual dentro de Free Tier: ~$0.90** (Route 53 + Secrets Manager)
-**Costo mensual post-Free-Tier (mes 13+): ~$22** (CloudFront sigue gratis)
+
+## Estructura del proyecto
+
+```
+pahoy-infra/
+  bin/                        # Entry point del CDK App
+  lib/
+    constructs/
+      api-cloudfront.ts       # CloudFront para api.pahoy.online
+      auth.ts                 # Cognito (DESHABILITADO)
+      billing.ts              # Billing monitoring
+      database.ts             # RDS PostgreSQL
+      dns.ts                  # Route53 Hosted Zone
+      elastic-beanstalk.ts    # EB App + Environment
+      github-oidc.ts          # GitHub OIDC + 3 Deploy Roles
+      image-storage.ts        # S3 bucket para imagenes
+      networking.ts           # VPC + subnets
+      spa-hosting.ts          # S3 + CloudFront + ACM + Route53 (reutilizable)
+    pahoy-infra-stack.ts      # Stack principal
+  test/                       # Tests unitarios por construct
+```
 
 ## Comandos utiles
 
 | Comando | Descripcion |
 |---------|-------------|
 | `npm run build` | Type-check del proyecto |
-| `npm run test` | Ejecutar tests unitarios |
+| `npm test` | Ejecutar tests unitarios |
 | `npx cdk synth` | Generar template CloudFormation |
 | `npx cdk deploy` | Desplegar stack |
-| `npx cdk diff` | Comparar stack desplegado vs estado actual |
-| `npx cdk destroy` | Eliminar stack |
-
-## Estructura del proyecto
-
-```
-pahoy-infra/
-  bin/              # Entry point del CDK App
-  lib/
-    constructs/
-      auth.ts             # Cognito + Google Social Provider (DESHABILITADO)
-      billing.ts          # Billing monitoring (SNS + Budget + Alarm)
-      database.ts         # RDS PostgreSQL
-      dns.ts              # Route53 CNAME api.pahoy.online
-      elastic-beanstalk.ts # EB App, Environment, IAM roles
-      github-oidc.ts      # GitHub OIDC Provider + Deploy Role
-      networking.ts       # VPC, subnets
-      spa-hosting.ts      # S3 + CloudFront + ACM + Route53
-    pahoy-infra-stack.ts  # Stack principal
-  test/             # Tests unitarios
-```
+| `npx cdk diff` | Comparar stack desplegado vs local |
+| `npx cdk destroy` | Eliminar stack (solo development) |
