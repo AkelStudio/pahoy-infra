@@ -117,6 +117,7 @@ export class PaHoyInfraStack extends cdk.Stack {
       domainName: 'pahoy.online',
       hostedZone: this.dns.hostedZone,
       environment: props.environment,
+      bucketPrefix: 'pahoy-landing',
     });
 
     // Image storage: S3 bucket publico para imagenes del sitio

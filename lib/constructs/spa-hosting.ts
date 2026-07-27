@@ -20,6 +20,9 @@ export interface PaHoySpaHostingProps {
 
   /** ARN del Web ACL de WAFv2 asociado a la distribución (requerido si CloudFront tiene un pricing plan) */
   readonly webAclId?: string;
+
+  /** Prefijo para el nombre del bucket S3 (default: 'pahoy-spa') */
+  readonly bucketPrefix?: string;  // default: 'pahoy-spa'
 }
 
 /**
@@ -58,8 +61,9 @@ export class PaHoySpaHostingConstruct extends Construct {
 
     // --- S3 Bucket ---
     // Private bucket, no public access. CloudFront accesses via OAC.
+    const bucketPrefix = props.bucketPrefix ?? 'pahoy-spa';
     this.bucket = new s3.Bucket(this, 'SpaBucket', {
-      bucketName: `pahoy-spa-${cdk.Stack.of(this).account}-${props.environment ?? 'production'}`,
+      bucketName: `${bucketPrefix}-${cdk.Stack.of(this).account}-${props.environment ?? 'production'}`,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       removalPolicy: props.environment === 'development'
