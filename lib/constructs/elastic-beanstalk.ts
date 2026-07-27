@@ -120,7 +120,7 @@ export class PaHoyElasticBeanstalkConstruct extends Construct {
         {
           namespace: 'aws:autoscaling:launchconfiguration',
           optionName: 'InstanceType',
-          value: 't3.micro',
+          value: 't4g.micro',
         },
         {
           namespace: 'aws:elasticbeanstalk:environment',

@@ -23,7 +23,7 @@ Infraestructura AWS para PaHoy, desplegada con AWS CDK (TypeScript).
               ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
               │   S3 Bucket      │ │   S3 Bucket      │ │ Elastic Beanstalk│
               │  (Landing HTML)  │ │  (SPA React)     │ │  (Django API)    │
-              │  pahoy-landing-* │ │  pahoy-spa-*     │ │  t3.micro        │
+              │  pahoy-landing-* │ │  pahoy-spa-*     │ │  t4g.micro       │
               └──────────────────┘ └──────────────────┘ └────────┬─────────┘
                                                                  │
                                                                  ▼
@@ -53,7 +53,7 @@ Infraestructura AWS para PaHoy, desplegada con AWS CDK (TypeScript).
 |---------|-----------|-------------|
 | VPC | `PaHoyNetworkingConstruct` | VPC con 2 AZs, subnets publica e isolada, sin NAT Gateway |
 | Base de datos | `PaHoyDatabaseConstruct` | PostgreSQL 18.3 en RDS (db.t4g.micro, 20GB gp3) |
-| Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t3.micro |
+| Elastic Beanstalk | `PaHoyElasticBeanstalkConstruct` | App EB con Python 3.12/Django, single-instance t4g.micro |
 | API CloudFront | `PaHoyApiCloudFrontConstruct` | HTTPS termination para api.pahoy.online |
 | DNS | `PaHoyDnsConstruct` | Hosted Zone importada (Route53) para pahoy.online |
 | SPA Hosting | `PaHoySpaHostingConstruct` | S3 + CloudFront + ACM + Route53 para app.pahoy.online |
@@ -269,7 +269,7 @@ jobs:
 | S3 | 5 GB + 20,000 GET + 2,000 PUT | 12 meses |
 | ACM | Certificados gratuitos con CloudFront | Nunca |
 | RDS | db.t4g.micro 750 hrs/mes + 20GB | 12 meses |
-| EC2/EB | t3.micro 750 hrs/mes | 12 meses |
+| EC2/EB | t4g.micro 750 hrs/mes | 12 meses |
 | VPC | Sin NAT Gateway (ahorro ~$32/mes) | N/A |
 | IAM/OIDC | Sin costo | Nunca |
 | Route 53 | $0.50/mes por hosted zone | Sin free tier |

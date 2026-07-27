@@ -119,13 +119,13 @@ describe('PaHoyElasticBeanstalkConstruct', () => {
     });
   });
 
-  test('Environment uses t3.micro instance type and SingleInstance environment type', () => {
+  test('Environment uses t4g.micro instance type and SingleInstance environment type', () => {
     template.hasResourceProperties('AWS::ElasticBeanstalk::Environment', {
       OptionSettings: Match.arrayWith([
         Match.objectLike({
           Namespace: 'aws:autoscaling:launchconfiguration',
           OptionName: 'InstanceType',
-          Value: 't3.micro',
+          Value: 't4g.micro',
         }),
         Match.objectLike({
           Namespace: 'aws:elasticbeanstalk:environment',
@@ -170,7 +170,7 @@ describe('PaHoyElasticBeanstalkConstruct', () => {
         Match.objectLike({
           Namespace: 'aws:autoscaling:launchconfiguration',
           OptionName: 'InstanceType',
-          Value: 't3.micro',
+          Value: 't4g.micro',
         }),
         Match.objectLike({
           Namespace: 'aws:elasticbeanstalk:environment',
