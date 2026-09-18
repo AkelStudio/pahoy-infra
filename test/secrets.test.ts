@@ -39,15 +39,28 @@ describe('PaHoySecretsConstruct', () => {
     });
   });
 
-  test('stores both credentials as SSM SecureStrings', () => {
-    template.resourceCountIs('AWS::SSM::Parameter', 2);
-    template.hasResourceProperties('AWS::SSM::Parameter', {
-      Name: '/pahoy/dev/s3-access-key-id',
-      Type: 'SecureString',
-    });
-    template.hasResourceProperties('AWS::SSM::Parameter', {
-      Name: '/pahoy/dev/s3-secret-access-key',
-      Type: 'SecureString',
-    });
+  test('stores both credentials as SSM SecureStrings via a custom resource', () => {
+    // AWS::SSM::Parameter cannot create SecureStrings from CloudFormation, so
+    // these are created by a custom resource calling SSM.PutParameter.
+    template.resourceCountIs('AWS::SSM::Parameter', 0);
+    template.resourceCountIs('Custom::AWS', 2);
+
+    const customResources = Object.values(template.findResources('Custom::AWS'));
+    const payloads = customResources
+      .map((resource) => JSON.stringify(resource.Properties))
+      .join(' ');
+
+    expect(payloads).toContain('/pahoy/dev/s3-access-key-id');
+    expect(payloads).toContain('/pahoy/dev/s3-secret-access-key');
+    expect(payloads).toContain('putParameter');
+    expect(payloads).toContain('SecureString');
+    expect(payloads).toContain('"InstallLatestAwsSdk":false');
+  });
+
+  test('custom resource policy only allows PutParameter on the secret path', () => {
+    const json = JSON.stringify(template.toJSON());
+    expect(json).toContain('"ssm:PutParameter"');
+    expect(json).toContain('parameter/pahoy/dev/*');
+    expect(json).not.toContain('"ssm:DeleteParameter"');
   });
 });

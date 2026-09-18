@@ -1,7 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import * as ssm from 'aws-cdk-lib/aws-ssm';
+import * as customResources from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
 export interface PaHoySecretsProps {
@@ -19,12 +19,17 @@ export interface PaHoySecretsProps {
  * key pair in SSM **SecureStrings** so the instance user-data can inject them
  * into the compose `.env` at boot (decision D2/D4). No backend secret is ever
  * written into the synthesized CloudFormation template.
+ *
+ * CloudFormation's `AWS::SSM::Parameter` only supports the `String` and
+ * `StringList` types, so the SecureStrings cannot be created declaratively.
+ * A custom resource calls `SSM.PutParameter` with `Type=SecureString` instead
+ * (the value is passed as an intrinsic reference, never inlined).
  */
 export class PaHoySecretsConstruct extends Construct {
   public readonly s3User: iam.User;
   public readonly accessKey: iam.CfnAccessKey;
-  public readonly accessKeyIdParameter: ssm.CfnParameter;
-  public readonly secretAccessKeyParameter: ssm.CfnParameter;
+  public readonly accessKeyIdParameter: customResources.AwsCustomResource;
+  public readonly secretAccessKeyParameter: customResources.AwsCustomResource;
 
   constructor(scope: Construct, id: string, props: PaHoySecretsProps) {
     super(scope, id);
@@ -53,24 +58,55 @@ export class PaHoySecretsConstruct extends Construct {
       userName: this.s3User.userName,
     });
 
-    this.accessKeyIdParameter = new ssm.CfnParameter(
-      this,
+    const stack = cdk.Stack.of(this);
+    const parameterArn = `arn:${stack.partition}:ssm:${stack.region}:${stack.account}:parameter${prefix}/*`;
+
+    const secureString = (
+      id: string,
+      name: string,
+      value: string,
+    ): customResources.AwsCustomResource =>
+      new customResources.AwsCustomResource(this, id, {
+        installLatestAwsSdk: false,
+        onCreate: {
+          service: 'SSM',
+          action: 'putParameter',
+          parameters: {
+            Name: name,
+            Value: value,
+            Type: 'SecureString',
+            Overwrite: true,
+          },
+          physicalResourceId: customResources.PhysicalResourceId.of(name),
+        },
+        onUpdate: {
+          service: 'SSM',
+          action: 'putParameter',
+          parameters: {
+            Name: name,
+            Value: value,
+            Type: 'SecureString',
+            Overwrite: true,
+          },
+        },
+        policy: customResources.AwsCustomResourcePolicy.fromStatements([
+          new iam.PolicyStatement({
+            actions: ['ssm:PutParameter'],
+            resources: [parameterArn],
+          }),
+        ]),
+      });
+
+    this.accessKeyIdParameter = secureString(
       'S3AccessKeyIdParameter',
-      {
-        name: `${prefix}/s3-access-key-id`,
-        type: 'SecureString',
-        value: this.accessKey.ref,
-      },
+      `${prefix}/s3-access-key-id`,
+      this.accessKey.ref,
     );
 
-    this.secretAccessKeyParameter = new ssm.CfnParameter(
-      this,
+    this.secretAccessKeyParameter = secureString(
       'S3SecretAccessKeyParameter',
-      {
-        name: `${prefix}/s3-secret-access-key`,
-        type: 'SecureString',
-        value: this.accessKey.attrSecretAccessKey,
-      },
+      `${prefix}/s3-secret-access-key`,
+      this.accessKey.attrSecretAccessKey,
     );
 
     cdk.Tags.of(this).add('Project', 'PaHoy');
