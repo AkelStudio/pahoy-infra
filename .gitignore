@@ -7,6 +7,9 @@ node_modules
 .cdk.staging
 cdk.out
 
+# Local deployment outputs (environment-specific, never committed)
+cdk-outputs.json
+
 # Kiro IDE local config
 .kiro/agents/
 .kiro/settings/
