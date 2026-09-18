@@ -46,7 +46,7 @@ describe('PaHoyGitHubOidcConstruct', () => {
     });
   });
 
-  test('deploy role trust policy pins the exact repo + branch subject', () => {
+  test('deploy role trust policy pins the repo + branch in both subject formats', () => {
     template.hasResourceProperties('AWS::IAM::Role', {
       AssumeRolePolicyDocument: Match.objectLike({
         Statement: Match.arrayWith([
@@ -54,8 +54,12 @@ describe('PaHoyGitHubOidcConstruct', () => {
             Condition: Match.objectLike({
               StringEquals: Match.objectLike({
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-                'token.actions.githubusercontent.com:sub':
+              }),
+              StringLike: Match.objectLike({
+                'token.actions.githubusercontent.com:sub': Match.arrayWith([
                   'repo:test-org/test-repo:ref:refs/heads/main',
+                  'repo:test-org@*/test-repo@*:ref:refs/heads/main',
+                ]),
               }),
             }),
           }),
@@ -102,15 +106,17 @@ describe('PaHoyGitHubOidcConstruct', () => {
   });
 
   describe('subject scoping', () => {
-    test('defaults to the exact repo:ref subject for main', () => {
+    test('defaults to the repo:ref subject for main in both formats', () => {
       template.hasResourceProperties('AWS::IAM::Role', {
         AssumeRolePolicyDocument: Match.objectLike({
           Statement: Match.arrayWith([
             Match.objectLike({
               Condition: Match.objectLike({
-                StringEquals: Match.objectLike({
-                  'token.actions.githubusercontent.com:sub':
+                StringLike: Match.objectLike({
+                  'token.actions.githubusercontent.com:sub': Match.arrayWith([
                     'repo:test-org/test-repo:ref:refs/heads/main',
+                    'repo:test-org@*/test-repo@*:ref:refs/heads/main',
+                  ]),
                 }),
               }),
             }),

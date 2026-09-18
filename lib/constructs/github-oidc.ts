@@ -9,7 +9,8 @@ export interface PaHoyGitHubOidcProps {
   /**
    * Optional override for the backend role's OIDC `sub` claim (e.g. to allow a
    * fork). When it contains `*`/`?` a `StringLike` condition is used; otherwise
-   * `StringEquals`. Frontend/landing roles always use the exact subject.
+   * `StringEquals`. Frontend/landing roles are always pinned to their repo +
+   * branch, accepting both GitHub subject formats.
    */
   readonly githubSubject?: string;
   /** ARNs of the ECR repositories the backend workflow pushes to. */
@@ -37,7 +38,7 @@ export interface PaHoyGitHubOidcProps {
  */
 function oidcTrustConditions(
   subject: string,
-): Record<string, Record<string, string>> {
+): Record<string, Record<string, string | string[]>> {
   const subKey = 'token.actions.githubusercontent.com:sub';
   if (/[*?]/.test(subject)) {
     return {
@@ -51,6 +52,32 @@ function oidcTrustConditions(
     StringEquals: {
       'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
       [subKey]: subject,
+    },
+  };
+}
+
+/**
+ * Trust conditions pinned to a repo + branch. GitHub can issue either the
+ * classic `repo:ORG/REPO` subject or the immutable
+ * `repo:ORG@OWNER_ID/REPO@REPO_ID` subject (available to organizations that
+ * enable immutable subject claims), so both patterns are accepted through an
+ * OR'd `StringLike` list. The branch remains exactly pinned.
+ */
+function oidcRepoTrustConditions(
+  org: string,
+  repo: string,
+  branch: string,
+): Record<string, Record<string, string | string[]>> {
+  const subKey = 'token.actions.githubusercontent.com:sub';
+  return {
+    StringEquals: {
+      'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+    },
+    StringLike: {
+      [subKey]: [
+        `repo:${org}/${repo}:ref:refs/heads/${branch}`,
+        `repo:${org}@*/${repo}@*:ref:refs/heads/${branch}`,
+      ],
     },
   };
 }
@@ -77,14 +104,17 @@ export class PaHoyGitHubOidcConstruct extends Construct {
     // Backend deploy role with OIDC trust policy, pinned to the exact
     // repo + branch subject unless an explicit override is provided.
     const branch = props.githubBranchPattern ?? 'main';
-    const exactSubject = (repo: string): string =>
-      `repo:${props.githubOrg}/${repo}:ref:refs/heads/${branch}`;
-    const backendSubject = props.githubSubject ?? exactSubject(props.githubRepo);
+    const repoConditions = (
+      repo: string,
+    ): Record<string, Record<string, string | string[]>> =>
+      oidcRepoTrustConditions(props.githubOrg, repo, branch);
 
     this.deployRole = new iam.Role(this, 'GitHubActionsDeployRole', {
       assumedBy: new iam.OpenIdConnectPrincipal(
         this.oidcProvider,
-        oidcTrustConditions(backendSubject),
+        props.githubSubject
+          ? oidcTrustConditions(props.githubSubject)
+          : repoConditions(props.githubRepo),
       ),
       description: 'IAM role for GitHub Actions to deploy backend images to ECR and update the EC2 host',
     });
@@ -127,7 +157,7 @@ export class PaHoyGitHubOidcConstruct extends Construct {
       this.frontendDeployRole = new iam.Role(this, 'GitHubActionsFrontendDeployRole', {
         assumedBy: new iam.OpenIdConnectPrincipal(
           this.oidcProvider,
-          oidcTrustConditions(exactSubject(props.githubFrontendRepo)),
+          repoConditions(props.githubFrontendRepo),
         ),
         description: 'IAM role for GitHub Actions to deploy frontend to S3 + CloudFront',
       });
@@ -165,7 +195,7 @@ export class PaHoyGitHubOidcConstruct extends Construct {
       this.landingDeployRole = new iam.Role(this, 'GitHubActionsLandingDeployRole', {
         assumedBy: new iam.OpenIdConnectPrincipal(
           this.oidcProvider,
-          oidcTrustConditions(exactSubject(props.githubLandingRepo)),
+          repoConditions(props.githubLandingRepo),
         ),
         description: 'IAM role for GitHub Actions to deploy landing page to S3 + CloudFront',
       });
