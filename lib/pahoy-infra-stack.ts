@@ -1,34 +1,40 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { PaHoyNetworkingConstruct } from './constructs/networking';
 import { PaHoyDatabaseConstruct } from './constructs/database';
-// import { PaHoyAuthConstruct } from './constructs/auth';
-import { PaHoyElasticBeanstalkConstruct } from './constructs/elastic-beanstalk';
+import { PaHoyEcrConstruct } from './constructs/ecr';
 import { PaHoyDnsConstruct } from './constructs/dns';
 import { PaHoyGitHubOidcConstruct } from './constructs/github-oidc';
 import { PaHoyBillingConstruct } from './constructs/billing';
 import { PaHoySpaHostingConstruct } from './constructs/spa-hosting';
 import { PaHoyImageStorageConstruct } from './constructs/image-storage';
+import { PaHoySecretsConstruct } from './constructs/secrets';
+import { PaHoyEc2DockerConstruct } from './constructs/ec2-docker';
 import { PaHoyApiCloudFrontConstruct } from './constructs/api-cloudfront';
+
+const SSM_SECRET_PREFIX = '/pahoy/dev';
+const ORIGIN_DOMAIN = 'origin.pahoy.online';
 
 export interface PaHoyInfraStackProps extends cdk.StackProps {
   readonly environment: 'development' | 'production';
-  // readonly googleClientId: string; // DISABLED: Cognito removed
   readonly githubOrg: string;
-  readonly githubRepo: string;           // backend repo (EB + OIDC)
-  readonly githubBranch?: string;  // default: 'main'
+  readonly githubRepo: string;           // backend repo (ECR + OIDC)
+  readonly githubBranch?: string;        // default: 'main'
   readonly alertEmail: string;
 }
 
 export class PaHoyInfraStack extends cdk.Stack {
   public readonly networking: PaHoyNetworkingConstruct;
   public readonly database: PaHoyDatabaseConstruct;
-  // public readonly auth: PaHoyAuthConstruct; // DISABLED: Cognito removed
-  public readonly elasticBeanstalk: PaHoyElasticBeanstalkConstruct;
+  public readonly ecr: PaHoyEcrConstruct;
   public readonly dns: PaHoyDnsConstruct;
   public readonly spaHosting: PaHoySpaHostingConstruct;
   public readonly landingHosting: PaHoySpaHostingConstruct;
   public readonly imageStorage: PaHoyImageStorageConstruct;
+  public readonly secrets: PaHoySecretsConstruct;
+  public readonly ec2Docker: PaHoyEc2DockerConstruct;
   public readonly apiCloudFront: PaHoyApiCloudFrontConstruct;
   public readonly githubOidc: PaHoyGitHubOidcConstruct;
   public readonly billing: PaHoyBillingConstruct;
@@ -43,12 +49,6 @@ export class PaHoyInfraStack extends cdk.Stack {
       );
     }
 
-    // DISABLED: Cognito removed
-    // // Validar googleClientId
-    // if (!props.googleClientId || props.googleClientId.trim() === '') {
-    //   throw new Error('googleClientId es requerido');
-    // }
-
     // Validar githubOrg
     if (!props.githubOrg || props.githubOrg.trim() === '') {
       throw new Error('githubOrg es requerido');
@@ -59,12 +59,6 @@ export class PaHoyInfraStack extends cdk.Stack {
       throw new Error('githubRepo es requerido');
     }
 
-    // DISABLED: Cognito removed
-    // // Leer Google client secret desde Secrets Manager
-    // const googleClientSecret = cdk.SecretValue.secretsManager(
-    //   'PaHoyGoogleOAuthSecret',
-    // );
-
     // Instanciar constructs
     this.networking = new PaHoyNetworkingConstruct(this, 'Networking');
 
@@ -73,35 +67,67 @@ export class PaHoyInfraStack extends cdk.Stack {
       environment: props.environment,
     });
 
-    // DISABLED: Cognito removed
-    // this.auth = new PaHoyAuthConstruct(this, 'Auth', {
-    //   environment: props.environment,
-    //   googleClientId: props.googleClientId,
-    //   googleClientSecret,
-    // });
-
-    this.elasticBeanstalk = new PaHoyElasticBeanstalkConstruct(this, 'ElasticBeanstalk', {
-      vpc: this.networking.vpc,
-      dbSecurityGroup: this.database.instance.connections.securityGroups[0],
-      dbSecret: this.database.secret!,
+    // Container registries for the Node backend services.
+    this.ecr = new PaHoyEcrConstruct(this, 'Ecr', {
+      environment: props.environment,
     });
 
     this.dns = new PaHoyDnsConstruct(this, 'Dns', {
-      environmentUrl: this.elasticBeanstalk.environment.attrEndpointUrl,
+      environmentUrl: ORIGIN_DOMAIN,
     });
 
-    // API CloudFront: HTTPS termination for api.pahoy.online
-    // The EB CNAME includes a hash (e.g., eba-xxx) assigned at environment creation.
-    // It's stable for the lifetime of the environment. Pass via context to avoid hardcoding.
-    const ebDomainName = this.node.tryGetContext('ebDomainName')
-      ?? 'pahoy-env.eba-tapy5xir.us-east-1.elasticbeanstalk.com';
+    // Private media bucket (presigned uploads/downloads only).
+    this.imageStorage = new PaHoyImageStorageConstruct(this, 'ImageStorage', {
+      environment: props.environment,
+    });
 
+    // S3 credentials for the backend, stored as SSM SecureStrings (D2/D4).
+    this.secrets = new PaHoySecretsConstruct(this, 'Secrets', {
+      bucket: this.imageStorage.bucket,
+      ssmPrefix: SSM_SECRET_PREFIX,
+    });
+
+    // Docker assets are injected into the EC2 user-data at synth time.
+    const dockerDir = path.join(__dirname, '..', 'docker');
+    const dockerCompose = fs.readFileSync(
+      path.join(dockerDir, 'docker-compose.aws.yml'),
+      'utf8',
+    );
+    const nginxConf = fs.readFileSync(path.join(dockerDir, 'nginx.conf'), 'utf8');
+
+    // Single EC2 host running the backend via Docker Compose.
+    this.ec2Docker = new PaHoyEc2DockerConstruct(this, 'Ec2Docker', {
+      vpc: this.networking.vpc,
+      environment: props.environment,
+      dbSecurityGroup: this.database.instance.connections.securityGroups[0],
+      dbSecret: this.database.secret!,
+      mediaBucket: this.imageStorage.bucket,
+      apiRepository: this.ecr.apiRepository,
+      gatewayRepository: this.ecr.gatewayRepository,
+      hostedZone: this.dns.hostedZone,
+      originSubdomain: 'origin',
+      ssmPrefix: SSM_SECRET_PREFIX,
+      dockerCompose,
+      nginxConf,
+    });
+
+    // The instance role also gets direct S3 access (fallback path).
+    this.imageStorage.grantAccess(this.ec2Docker.role);
+
+    // The user-data reads the S3 credentials from SSM at first boot by name, so
+    // there is no token reference that would order instance creation after the
+    // parameters; without this the instance can boot before they exist and the
+    // bootstrap aborts under `set -e`.
+    this.ec2Docker.instance.node.addDependency(this.secrets.accessKeyIdParameter);
+    this.ec2Docker.instance.node.addDependency(this.secrets.secretAccessKeyParameter);
+
+    // API CloudFront: HTTPS termination for api.pahoy.online → EC2 origin :80.
     this.apiCloudFront = new PaHoyApiCloudFrontConstruct(this, 'ApiCloudFront', {
-      ebDomainName,
+      originDomainName: this.ec2Docker.originDomainName,
       hostedZone: this.dns.hostedZone,
     });
 
-    // SPA Hosting: S3 + CloudFront (replaces Amplify)
+    // SPA Hosting: S3 + CloudFront for app.pahoy.online.
     const spaWebAclArn = this.node.tryGetContext('spaWebAclArn')
       ?? 'arn:aws:wafv2:us-east-1:578109960056:global/webacl/CreatedByCloudFront-915199f2/3a9623cc-4154-48d7-91af-2e2c19700701';
 
@@ -112,7 +138,7 @@ export class PaHoyInfraStack extends cdk.Stack {
       webAclId: spaWebAclArn,
     });
 
-    // Landing page: S3 + CloudFront para pahoy.online (sitio estático HTML/CSS/JS)
+    // Landing page: S3 + CloudFront for pahoy.online.
     this.landingHosting = new PaHoySpaHostingConstruct(this, 'LandingHosting', {
       domainName: 'pahoy.online',
       hostedZone: this.dns.hostedZone,
@@ -120,18 +146,15 @@ export class PaHoyInfraStack extends cdk.Stack {
       bucketPrefix: 'pahoy-landing',
     });
 
-    // Image storage: S3 bucket publico para imagenes del sitio
-    this.imageStorage = new PaHoyImageStorageConstruct(this, 'ImageStorage', {
-      environment: props.environment,
-      uploaderRole: this.elasticBeanstalk.instanceRole,
-    });
-
     this.githubOidc = new PaHoyGitHubOidcConstruct(this, 'GitHubOidc', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
       githubBranchPattern: props.githubBranch,
-      ebApplicationName: this.elasticBeanstalk.application.applicationName ?? 'pahoy-app',
-      ebEnvironmentName: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
+      ecrRepositoryArns: [
+        this.ecr.apiRepository.repositoryArn,
+        this.ecr.gatewayRepository.repositoryArn,
+      ],
+      instanceArn: `arn:${this.partition}:ec2:${this.region}:${this.account}:instance/${this.ec2Docker.instance.instanceId}`,
       githubFrontendRepo: 'pahoy-front',
       spaBucketArn: this.spaHosting.bucket.bucketArn,
       cloudFrontDistributionArn: `arn:aws:cloudfront::${this.account}:distribution/${this.spaHosting.distribution.distributionId}`,
@@ -154,18 +177,40 @@ export class PaHoyInfraStack extends cdk.Stack {
       value: this.database.secret?.secretName ?? 'No secret found',
     });
 
-    // DISABLED: Cognito removed
-    // new cdk.CfnOutput(this, 'PaHoyUserPoolId', {
-    //   value: this.auth.userPool.userPoolId,
-    // });
+    new cdk.CfnOutput(this, 'PaHoyApiEcrUri', {
+      value: this.ecr.apiRepository.repositoryUri,
+      description: 'ECR repository URI for the API image',
+    });
 
-    // new cdk.CfnOutput(this, 'PaHoyUserPoolClientId', {
-    //   value: this.auth.userPoolClient.userPoolClientId,
-    // });
+    new cdk.CfnOutput(this, 'PaHoyGatewayEcrUri', {
+      value: this.ecr.gatewayRepository.repositoryUri,
+      description: 'ECR repository URI for the gateway image',
+    });
 
-    // new cdk.CfnOutput(this, 'PaHoyLoginDomainUrl', {
-    //   value: this.auth.domain.domainName,
-    // });
+    new cdk.CfnOutput(this, 'PaHoyInstanceId', {
+      value: this.ec2Docker.instance.instanceId,
+      description: 'EC2 instance ID (SSM RunCommand target: PAHOY_INSTANCE_ID)',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyInstancePublicDns', {
+      value: this.ec2Docker.instance.instancePublicDnsName,
+      description: 'Public DNS name of the EC2 Docker host',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyOriginDomain', {
+      value: this.ec2Docker.originDomainName,
+      description: 'Stable CloudFront HTTP origin domain',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoyMediaBucketName', {
+      value: this.imageStorage.bucket.bucketName,
+      description: 'Private S3 bucket for user media (presigned access)',
+    });
+
+    new cdk.CfnOutput(this, 'PaHoySsmSecretPrefix', {
+      value: SSM_SECRET_PREFIX,
+      description: 'SSM parameter path holding SecureString secrets',
+    });
 
     new cdk.CfnOutput(this, 'PaHoyGitHubActionsRoleArn', {
       value: this.githubOidc.deployRole.roleArn,
@@ -176,20 +221,13 @@ export class PaHoyInfraStack extends cdk.Stack {
       description: 'IAM role ARN for pahoy-front GitHub Actions to deploy SPA to S3+CloudFront',
     });
 
-    new cdk.CfnOutput(this, 'PaHoyEbApplicationName', {
-      value: this.elasticBeanstalk.application.applicationName ?? 'pahoy-app',
-    });
-
-    new cdk.CfnOutput(this, 'PaHoyEbEnvironmentName', {
-      value: this.elasticBeanstalk.environment.environmentName ?? 'pahoy-env',
-    });
-
     new cdk.CfnOutput(this, 'PaHoyAwsRegion', {
       value: this.region,
     });
 
     new cdk.CfnOutput(this, 'PaHoyApiDomainUrl', {
-      value: 'api.pahoy.online',
+      value: `https://api.pahoy.online`,
+      description: 'Public HTTPS API domain (CloudFront)',
     });
 
     new cdk.CfnOutput(this, 'PaHoySpaUrl', {
@@ -225,16 +263,6 @@ export class PaHoyInfraStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'PaHoyGitHubActionsLandingRoleArn', {
       value: this.githubOidc.landingDeployRole?.roleArn ?? 'N/A',
       description: 'IAM role ARN for pahoy-landing GitHub Actions to deploy to S3+CloudFront',
-    });
-
-    new cdk.CfnOutput(this, 'PaHoyImagesBucketName', {
-      value: this.imageStorage.bucket.bucketName,
-      description: 'S3 bucket para almacenamiento publico de imagenes',
-    });
-
-    new cdk.CfnOutput(this, 'PaHoyImagesBucketUrl', {
-      value: `https://${this.imageStorage.bucket.bucketRegionalDomainName}`,
-      description: 'URL base para acceder a las imagenes publicas',
     });
   }
 }

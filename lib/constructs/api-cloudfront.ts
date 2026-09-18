@@ -7,8 +7,8 @@ import * as route53_targets from 'aws-cdk-lib/aws-route53-targets';
 import { Construct } from 'constructs';
 
 export interface PaHoyApiCloudFrontProps {
-  /** EB environment CNAME domain (e.g., 'pahoy-env.eba-xxx.us-east-1.elasticbeanstalk.com') */
-  readonly ebDomainName: string;
+  /** Stable HTTP origin hostname (e.g. 'origin.pahoy.online' → EIP). */
+  readonly originDomainName: string;
 
   /** Route 53 hosted zone */
   readonly hostedZone: route53.IHostedZone;
@@ -21,10 +21,12 @@ export interface PaHoyApiCloudFrontProps {
  * PaHoyApiCloudFrontConstruct — CloudFront distribution for the API.
  *
  * Provides HTTPS termination for api.pahoy.online via CloudFront,
- * proxying requests to the Elastic Beanstalk environment (HTTP origin).
+ * proxying requests to the EC2 Docker host (HTTP origin on :80).
  *
  * This allows the backend to run on HTTP internally while clients
- * always connect over HTTPS with a valid ACM certificate.
+ * always connect over HTTPS with a valid ACM certificate. The default
+ * behavior is uncached and forwards all viewer headers so REST and the
+ * Socket.IO upgrade both pass through.
  */
 export class PaHoyApiCloudFrontConstruct extends Construct {
   public readonly distribution: cloudfront.Distribution;
@@ -43,10 +45,10 @@ export class PaHoyApiCloudFrontConstruct extends Construct {
     });
 
     // --- CloudFront Distribution ---
-    // Origin: EB environment CNAME over HTTP (EB handles the app logic)
+    // Origin: the stable `origin.pahoy.online` EIP over HTTP (nginx :80).
     this.distribution = new cloudfront.Distribution(this, 'ApiDistribution', {
       defaultBehavior: {
-        origin: new cloudfront_origins.HttpOrigin(props.ebDomainName, {
+        origin: new cloudfront_origins.HttpOrigin(props.originDomainName, {
           protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
         }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,

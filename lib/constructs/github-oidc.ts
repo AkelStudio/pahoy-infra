@@ -6,8 +6,16 @@ export interface PaHoyGitHubOidcProps {
   readonly githubOrg: string;
   readonly githubRepo: string;
   readonly githubBranchPattern?: string;  // default: 'main'
-  readonly ebApplicationName: string;
-  readonly ebEnvironmentName: string;
+  /**
+   * Optional override for the backend role's OIDC `sub` claim (e.g. to allow a
+   * fork). When it contains `*`/`?` a `StringLike` condition is used; otherwise
+   * `StringEquals`. Frontend/landing roles always use the exact subject.
+   */
+  readonly githubSubject?: string;
+  /** ARNs of the ECR repositories the backend workflow pushes to. */
+  readonly ecrRepositoryArns: string[];
+  /** ARN of the EC2 instance the backend workflow updates via SSM RunCommand. */
+  readonly instanceArn: string;
   /** Frontend repo name (e.g. 'pahoy-front') for SPA deploy role */
   readonly githubFrontendRepo?: string;
   /** S3 bucket ARN for SPA static assets (needed for frontend deploy role) */
@@ -20,6 +28,31 @@ export interface PaHoyGitHubOidcProps {
   readonly landingBucketArn?: string;
   /** CloudFront distribution ARN for landing page cache invalidation */
   readonly landingCloudFrontDistributionArn?: string;
+}
+
+/**
+ * Build the OIDC trust conditions for a GitHub subject. IAM best practice is to
+ * pin the `sub` claim to the exact repo + branch (`StringEquals`); a wildcard
+ * override falls back to `StringLike`.
+ */
+function oidcTrustConditions(
+  subject: string,
+): Record<string, Record<string, string>> {
+  const subKey = 'token.actions.githubusercontent.com:sub';
+  if (/[*?]/.test(subject)) {
+    return {
+      StringEquals: {
+        'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+      },
+      StringLike: { [subKey]: subject },
+    };
+  }
+  return {
+    StringEquals: {
+      'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+      [subKey]: subject,
+    },
+  };
 }
 
 export class PaHoyGitHubOidcConstruct extends Construct {
@@ -41,49 +74,61 @@ export class PaHoyGitHubOidcConstruct extends Construct {
       ],
     });
 
-    // Backend deploy role with OIDC trust policy
-    const branchPattern = props.githubBranchPattern ?? 'main';
+    // Backend deploy role with OIDC trust policy, pinned to the exact
+    // repo + branch subject unless an explicit override is provided.
+    const branch = props.githubBranchPattern ?? 'main';
+    const exactSubject = (repo: string): string =>
+      `repo:${props.githubOrg}/${repo}:ref:refs/heads/${branch}`;
+    const backendSubject = props.githubSubject ?? exactSubject(props.githubRepo);
 
     this.deployRole = new iam.Role(this, 'GitHubActionsDeployRole', {
-      assumedBy: new iam.OpenIdConnectPrincipal(this.oidcProvider, {
-        'StringEquals': {
-          'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-        },
-        'StringLike': {
-          'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}*/${props.githubRepo}*:*`,
-        },
-      }),
-      description: 'IAM role for GitHub Actions to deploy backend to Elastic Beanstalk',
+      assumedBy: new iam.OpenIdConnectPrincipal(
+        this.oidcProvider,
+        oidcTrustConditions(backendSubject),
+      ),
+      description: 'IAM role for GitHub Actions to deploy backend images to ECR and update the EC2 host',
     });
 
     const stack = cdk.Stack.of(this);
 
-    // Managed policies para deploy a Elastic Beanstalk
-    // EB internamente necesita permisos de EC2, CloudFormation, S3, AutoScaling, etc.
-    this.deployRole.addManagedPolicy(
-      iam.ManagedPolicy.fromAwsManagedPolicyName('AdministratorAccess-AWSElasticBeanstalk'),
-    );
-
-    // S3 para subir artefactos al bucket de EB
+    // Push backend images to both ECR repositories.
     this.deployRole.addToPolicy(new iam.PolicyStatement({
-      actions: ['s3:*'],
-      resources: [
-        `arn:aws:s3:::elasticbeanstalk-${stack.region}-${stack.account}`,
-        `arn:aws:s3:::elasticbeanstalk-${stack.region}-${stack.account}/*`,
+      actions: ['ecr:GetAuthorizationToken'],
+      resources: ['*'],
+    }));
+    this.deployRole.addToPolicy(new iam.PolicyStatement({
+      actions: [
+        'ecr:BatchCheckLayerAvailability',
+        'ecr:InitiateLayerUpload',
+        'ecr:UploadLayerPart',
+        'ecr:CompleteLayerUpload',
+        'ecr:PutImage',
+        'ecr:BatchGetImage',
+        'ecr:GetDownloadUrlForLayer',
       ],
+      resources: props.ecrRepositoryArns,
+    }));
+
+    // Update the running host via SSM RunCommand (docker compose pull && up -d).
+    this.deployRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['ssm:SendCommand'],
+      resources: [
+        `arn:${stack.partition}:ssm:${stack.region}::document/AWS-RunShellScript`,
+        props.instanceArn,
+      ],
+    }));
+    this.deployRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['ssm:GetCommandInvocation'],
+      resources: ['*'],
     }));
 
     // Frontend deploy role (pahoy-front → S3 + CloudFront)
     if (props.githubFrontendRepo && props.spaBucketArn) {
       this.frontendDeployRole = new iam.Role(this, 'GitHubActionsFrontendDeployRole', {
-        assumedBy: new iam.OpenIdConnectPrincipal(this.oidcProvider, {
-          'StringEquals': {
-            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          },
-          'StringLike': {
-            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}*/${props.githubFrontendRepo}*:*`,
-          },
-        }),
+        assumedBy: new iam.OpenIdConnectPrincipal(
+          this.oidcProvider,
+          oidcTrustConditions(exactSubject(props.githubFrontendRepo)),
+        ),
         description: 'IAM role for GitHub Actions to deploy frontend to S3 + CloudFront',
       });
 
@@ -118,14 +163,10 @@ export class PaHoyGitHubOidcConstruct extends Construct {
     // Landing page deploy role (pahoy-landing → S3 + CloudFront)
     if (props.githubLandingRepo && props.landingBucketArn) {
       this.landingDeployRole = new iam.Role(this, 'GitHubActionsLandingDeployRole', {
-        assumedBy: new iam.OpenIdConnectPrincipal(this.oidcProvider, {
-          'StringEquals': {
-            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          },
-          'StringLike': {
-            'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}*/${props.githubLandingRepo}*:*`,
-          },
-        }),
+        assumedBy: new iam.OpenIdConnectPrincipal(
+          this.oidcProvider,
+          oidcTrustConditions(exactSubject(props.githubLandingRepo)),
+        ),
         description: 'IAM role for GitHub Actions to deploy landing page to S3 + CloudFront',
       });
 

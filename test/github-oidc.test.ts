@@ -14,8 +14,11 @@ describe('PaHoyGitHubOidcConstruct', () => {
     new PaHoyGitHubOidcConstruct(stack, 'GitHubOidc', {
       githubOrg: 'test-org',
       githubRepo: 'test-repo',
-      ebApplicationName: 'pahoy-app',
-      ebEnvironmentName: 'pahoy-env',
+      ecrRepositoryArns: [
+        'arn:aws:ecr:us-east-1:123456789012:repository/pahoy-api',
+        'arn:aws:ecr:us-east-1:123456789012:repository/pahoy-gateway',
+      ],
+      instanceArn: 'arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0',
     });
 
     template = Template.fromStack(stack);
@@ -43,14 +46,16 @@ describe('PaHoyGitHubOidcConstruct', () => {
     });
   });
 
-  test('deploy role trust policy has condition with sub claim matching repo pattern', () => {
+  test('deploy role trust policy pins the exact repo + branch subject', () => {
     template.hasResourceProperties('AWS::IAM::Role', {
       AssumeRolePolicyDocument: Match.objectLike({
         Statement: Match.arrayWith([
           Match.objectLike({
             Condition: Match.objectLike({
-              StringLike: Match.objectLike({
-                'token.actions.githubusercontent.com:sub': 'repo:test-org*/test-repo*:*',
+              StringEquals: Match.objectLike({
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                'token.actions.githubusercontent.com:sub':
+                  'repo:test-org/test-repo:ref:refs/heads/main',
               }),
             }),
           }),
@@ -59,12 +64,12 @@ describe('PaHoyGitHubOidcConstruct', () => {
     });
   });
 
-  test('deploy role has S3 permissions for EB bucket', () => {
+  test('deploy role can push images to the ECR repositories', () => {
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: 's3:*',
+            Action: Match.arrayWith(['ecr:UploadLayerPart']),
             Effect: 'Allow',
           }),
         ]),
@@ -72,15 +77,71 @@ describe('PaHoyGitHubOidcConstruct', () => {
     });
   });
 
-  describe('default branch pattern', () => {
-    test('uses wildcard pattern when githubBranchPattern is not specified', () => {
-      // The construct uses a wildcard pattern: repo:<org>*/<repo>*:*
-      // This allows any branch/tag/event to assume the role
+  test('deploy role can update the host via SSM RunCommand', () => {
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: 'ssm:SendCommand',
+            Effect: 'Allow',
+            Resource: Match.arrayWith([
+              Match.objectLike({ 'Fn::Join': Match.anyValue() }),
+              'arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0',
+            ]),
+          }),
+        ]),
+      },
+    });
+  });
+
+  test('deploy role no longer carries Elastic Beanstalk permissions', () => {
+    const policies = template.findResources('AWS::IAM::Policy');
+    const serialized = JSON.stringify(policies);
+    expect(serialized).not.toContain('AdministratorAccess-AWSElasticBeanstalk');
+    expect(serialized).not.toContain('elasticbeanstalk');
+  });
+
+  describe('subject scoping', () => {
+    test('defaults to the exact repo:ref subject for main', () => {
       template.hasResourceProperties('AWS::IAM::Role', {
         AssumeRolePolicyDocument: Match.objectLike({
           Statement: Match.arrayWith([
             Match.objectLike({
               Condition: Match.objectLike({
+                StringEquals: Match.objectLike({
+                  'token.actions.githubusercontent.com:sub':
+                    'repo:test-org/test-repo:ref:refs/heads/main',
+                }),
+              }),
+            }),
+          ]),
+        }),
+      });
+    });
+
+    test('uses a StringLike condition when githubSubject contains a wildcard', () => {
+      const app = new cdk.App();
+      const stack = new cdk.Stack(app, 'WildcardStack', {
+        env: { account: '123456789012', region: 'us-east-1' },
+      });
+      new PaHoyGitHubOidcConstruct(stack, 'GitHubOidc', {
+        githubOrg: 'test-org',
+        githubRepo: 'test-repo',
+        githubSubject: 'repo:test-org*/test-repo*:*',
+        ecrRepositoryArns: [
+          'arn:aws:ecr:us-east-1:123456789012:repository/pahoy-api',
+        ],
+        instanceArn: 'arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0',
+      });
+      const wildcard = Template.fromStack(stack);
+      wildcard.hasResourceProperties('AWS::IAM::Role', {
+        AssumeRolePolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Condition: Match.objectLike({
+                StringEquals: Match.objectLike({
+                  'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                }),
                 StringLike: Match.objectLike({
                   'token.actions.githubusercontent.com:sub': 'repo:test-org*/test-repo*:*',
                 }),

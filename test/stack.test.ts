@@ -21,8 +21,9 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     template.hasResourceProperties('AWS::EC2::VPC', {});
     // Verify RDS exists (from Database construct)
     template.hasResourceProperties('AWS::RDS::DBInstance', {});
-    // Cognito disabled
-    // template.hasResourceProperties('AWS::Cognito::UserPool', {});
+    // Verify the Docker host and registries exist
+    template.hasResourceProperties('AWS::EC2::Instance', {});
+    template.resourceCountIs('AWS::ECR::Repository', 2);
   });
 
   test('CfnOutput PaHoyDbSecretName is present (Req 2.9)', () => {
@@ -32,53 +33,30 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     expect(hasDbSecret).toBe(true);
   });
 
-  // DISABLED: Cognito removed
-  // test('CfnOutput PaHoyUserPoolId is present (Req 2.10)', () => {
-  //   const outputs = template.findOutputs('*');
-  //   const outputKeys = Object.keys(outputs);
-  //   const hasUserPoolId = outputKeys.some((key) => key.includes('PaHoyUserPoolId'));
-  //   expect(hasUserPoolId).toBe(true);
-  // });
-
-  // test('CfnOutput PaHoyUserPoolClientId is present (Req 3.14)', () => {
-  //   const outputs = template.findOutputs('*');
-  //   const outputKeys = Object.keys(outputs);
-  //   const hasClientId = outputKeys.some((key) => key.includes('PaHoyUserPoolClientId'));
-  //   expect(hasClientId).toBe(true);
-  // });
-
-  // test('CfnOutput PaHoyLoginDomainUrl is present (Req 3.15)', () => {
-  //   const outputs = template.findOutputs('*');
-  //   const outputKeys = Object.keys(outputs);
-  //   const hasDomainUrl = outputKeys.some((key) => key.includes('PaHoyLoginDomainUrl'));
-  //   expect(hasDomainUrl).toBe(true);
-  // });
-
-  // test('all four CfnOutputs are present (Req 3.13)', () => {
-  //   const outputs = template.findOutputs('*');
-  //   const outputKeys = Object.keys(outputs);
-  //   expect(outputKeys.some((key) => key.includes('PaHoyDbSecretName'))).toBe(true);
-  //   expect(outputKeys.some((key) => key.includes('PaHoyUserPoolId'))).toBe(true);
-  //   expect(outputKeys.some((key) => key.includes('PaHoyUserPoolClientId'))).toBe(true);
-  //   expect(outputKeys.some((key) => key.includes('PaHoyLoginDomainUrl'))).toBe(true);
-  // });
-
   test('CfnOutput PaHoyGitHubActionsRoleArn is present', () => {
     const outputs = template.findOutputs('*');
     const outputKeys = Object.keys(outputs);
     expect(outputKeys.some((key) => key.includes('PaHoyGitHubActionsRoleArn'))).toBe(true);
   });
 
-  test('CfnOutput PaHoyEbApplicationName is present', () => {
-    const outputs = template.findOutputs('*');
-    const outputKeys = Object.keys(outputs);
-    expect(outputKeys.some((key) => key.includes('PaHoyEbApplicationName'))).toBe(true);
+  test('backend deploy outputs are present', () => {
+    const outputKeys = Object.keys(template.findOutputs('*'));
+    for (const key of [
+      'PaHoyApiEcrUri',
+      'PaHoyGatewayEcrUri',
+      'PaHoyInstanceId',
+      'PaHoyInstancePublicDns',
+      'PaHoyOriginDomain',
+      'PaHoyMediaBucketName',
+      'PaHoySsmSecretPrefix',
+    ]) {
+      expect(outputKeys.some((output) => output.includes(key))).toBe(true);
+    }
   });
 
-  test('CfnOutput PaHoyEbEnvironmentName is present', () => {
-    const outputs = template.findOutputs('*');
-    const outputKeys = Object.keys(outputs);
-    expect(outputKeys.some((key) => key.includes('PaHoyEbEnvironmentName'))).toBe(true);
+  test('Elastic Beanstalk outputs are gone', () => {
+    const outputKeys = Object.keys(template.findOutputs('*'));
+    expect(outputKeys.some((key) => key.includes('PaHoyEb'))).toBe(false);
   });
 
   test('CfnOutput PaHoyAwsRegion is present', () => {
@@ -87,17 +65,11 @@ describe('PaHoyInfraStack - Integration Tests', () => {
     expect(outputKeys.some((key) => key.includes('PaHoyAwsRegion'))).toBe(true);
   });
 
-  test('CfnOutput PaHoyApiDomainUrl is present (Req 3.1)', () => {
-    const outputs = template.findOutputs('*');
-    const outputKeys = Object.keys(outputs);
-    expect(outputKeys.some((key) => key.includes('PaHoyApiDomainUrl'))).toBe(true);
-  });
-
-  test('CfnOutput PaHoyApiDomainUrl has value api.pahoy.online (Req 3.3)', () => {
+  test('CfnOutput PaHoyApiDomainUrl points at the HTTPS API domain', () => {
     const outputs = template.findOutputs('*');
     const outputEntry = Object.entries(outputs).find(([key]) => key.includes('PaHoyApiDomainUrl'));
     expect(outputEntry).toBeDefined();
-    expect(outputEntry![1].Value).toBe('api.pahoy.online');
+    expect(outputEntry![1].Value).toBe('https://api.pahoy.online');
   });
 
   test('stack includes AWS::Route53::RecordSet resources for CloudFront (A/AAAA alias records)', () => {
@@ -122,10 +94,6 @@ describe('PaHoyInfraStack - Validation', () => {
       });
     }).toThrow(/Valor de environment inválido/);
   });
-
-  // DISABLED: Cognito removed
-  // test('throws error for empty googleClientId (Req 4.3)', () => { ... });
-  // test('throws error for whitespace-only googleClientId (Req 4.3)', () => { ... });
 
   test('throws error for empty githubOrg', () => {
     const app = new cdk.App();

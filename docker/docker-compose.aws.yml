@@ -1,0 +1,167 @@
+# PaHoy development stack for a single EC2 host (infra repo).
+#
+# Rendered into /opt/pahoy/docker-compose.yml by the instance user-data and
+# driven with `docker compose` using values from /opt/pahoy/.env.
+#
+# ADR 0007 (amended): the schema is applied with `prisma db push`, NOT
+# migrations. `prisma db push` cannot express the PostGIS/citext extensions or
+# the lower(email) expression index, so those are bootstrapped with psql:
+#   db-extensions  → before push (extensions)
+#   db-index       → after push  (uq_user_email_lower, once "User" exists)
+
+name: pahoy
+
+services:
+  redis:
+    image: redis:7-alpine
+    # Ephemeral, in-memory only (no persistence) — acceptable for dev.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 96m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: extensions required by schema.prisma, before any table exists.
+  db-extensions:
+    image: postgres:16-alpine
+    mem_limit: 64m
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    command:
+      - sh
+      - -c
+      - |
+        # psql (libpq) rejects Prisma's ?schema=public query param → strip it.
+        DB_URL="$$(printf '%s' "$$DATABASE_URL" | cut -d'?' -f1)"
+        until psql "$$DB_URL" -c 'SELECT 1' >/dev/null 2>&1; do
+          echo "waiting for database..."; sleep 3;
+        done
+        psql "$$DB_URL" -c 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS citext;'
+
+  # One-shot: apply schema.prisma directly, then seed the anonymous user.
+  migrate:
+    image: ${API_IMAGE}
+    mem_limit: 256m
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - |
+        until pnpm --filter @pahoy/db exec prisma db push; do
+          echo "waiting for database..."; sleep 3;
+        done
+        pnpm --filter @pahoy/db db:seed
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+    depends_on:
+      db-extensions:
+        condition: service_completed_successfully
+
+  # One-shot: expression index Prisma cannot declare, after the table exists.
+  db-index:
+    image: postgres:16-alpine
+    mem_limit: 64m
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    command:
+      - sh
+      - -c
+      - |
+        # psql (libpq) rejects Prisma's ?schema=public query param → strip it.
+        DB_URL="$$(printf '%s' "$$DATABASE_URL" | cut -d'?' -f1)"
+        psql "$$DB_URL" -c 'CREATE UNIQUE INDEX IF NOT EXISTS "uq_user_email_lower" ON "User" (lower(email::text));'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    image: ${API_IMAGE}
+    mem_limit: 320m
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      PORT: "4000"
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_REGION: ${S3_REGION}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      LOG_LEVEL: ${LOG_LEVEL}
+      # Bound the V8 heap below the container cap so Node is not OOM-killed.
+      NODE_OPTIONS: --max-old-space-size=256
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      db-index:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:4000/v1/health/live'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  gateway:
+    image: ${GATEWAY_IMAGE}
+    mem_limit: 288m
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      GATEWAY_PORT: "4001"
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+      LOG_LEVEL: ${LOG_LEVEL}
+      NODE_OPTIONS: --max-old-space-size=224
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      db-index:
+        condition: service_completed_successfully
+    healthcheck:
+      # Socket.IO polling handshake reachable ⇒ gateway is up.
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:4001/socket.io/?EIO=4&transport=polling'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  nginx:
+    image: nginx:alpine
+    mem_limit: 48m
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy

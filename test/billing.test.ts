@@ -250,7 +250,6 @@ describe('PaHoyBillingConstruct', () => {
       const { PaHoyInfraStack } = require('../lib/pahoy-infra-stack');
       const stack = new PaHoyInfraStack(app, 'TestStack', {
         environment: 'development',
-        googleClientId: 'test-google-client-id',
         githubOrg: 'test-org',
         githubRepo: 'test-repo',
         alertEmail: 'admin@pahoy.online',
