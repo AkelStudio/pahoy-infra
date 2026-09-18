@@ -71,9 +71,9 @@ describe('PaHoyInfraStack', () => {
     const app = new cdk.App();
     const stack = new PaHoyInfraStack(app, 'TestStack', {
       environment: 'development',
-      googleClientId: 'test-client-id',
       githubOrg: 'test-org',
       githubRepo: 'test-repo',
+      alertEmail: 'test@example.com',
     });
     template = Template.fromStack(stack);
   });
@@ -83,6 +83,9 @@ describe('PaHoyInfraStack', () => {
   });
 });
 ```
+
+> Los tests del stack completo requieren que existan `docker/docker-compose.aws.yml` y
+> `docker/nginx.conf`, porque el stack los lee con `fs.readFileSync` durante el synth.
 
 ## API de Assertions Usadas
 

@@ -1,150 +1,154 @@
-# PaHoy — Diagrama de Infraestructura AWS
+# PaHoy — Diagrama de Infraestructura AWS (dev)
+
+Solo development: un host EC2 único con Docker Compose, sin NAT Gateway, sin ALB y sin
+ElastiCache. El backend es Node.js 24 + TypeScript (ADR 0005).
 
 ```mermaid
 graph TB
-    %% === USUARIOS ===
-    User([👤 Usuario])
+    User([👤 Usuario / Cliente])
 
-    %% === DNS ===
     subgraph Route53["Route 53 — pahoy.online"]
-        DNS_SPA["pahoy.online"]
+        DNS_LANDING["pahoy.online"]
+        DNS_SPA["app.pahoy.online"]
         DNS_API["api.pahoy.online"]
+        DNS_ORIGIN["origin.pahoy.online"]
     end
 
-    %% === FRONTEND ===
-    subgraph Frontend["Frontend — SPA Hosting"]
-        CF["CloudFront CDN<br/>HTTPS · HTTP/2+3<br/>Security Headers<br/>SPA routing 403→index.html"]
-        S3["S3 Bucket (privado)<br/>OAC · Sin acceso público<br/>Encriptación S3-managed"]
-        ACM["ACM Certificate<br/>pahoy.online · DNS validation"]
+    subgraph Frontend["Hosting estático"]
+        CFL["CloudFront (landing)<br/>HTTPS · OAC"]
+        S3L["S3 landing (privado)"]
+        CFS["CloudFront (SPA)<br/>HTTPS · OAC · SPA routing"]
+        S3S["S3 SPA (privado)"]
     end
 
-    %% === BACKEND ===
-    subgraph Backend["Backend — API"]
-        EB["Elastic Beanstalk<br/>Auto Scaling · Load Balanced<br/>Health Monitoring"]
-        subgraph VPC["VPC (us-east-1)"]
-            PubSub["Subnets Públicas"]
-            PrivSub["Subnets Privadas"]
+    subgraph Backend["Backend — EC2 + Docker Compose (t3.micro AL2023)"]
+        CFA["CloudFront (API)<br/>sin cache · ALL_VIEWER · HTTP origin :80"]
+        EIP["Elastic IP"]
+        subgraph Compose["docker compose"]
+            NGINX["nginx :80<br/>/v1 → api · /socket.io → gateway"]
+            API["api :4000 (imagen ECR)"]
+            GW["gateway :4001 (imagen ECR)"]
+            REDIS["redis:7-alpine (efímero)"]
+            ONESHOT["db-extensions / migrate / db-index"]
         end
-        RDS["RDS PostgreSQL<br/>Encriptado · Secrets Manager"]
     end
 
-    %% === CI/CD ===
-    subgraph CICD["CI/CD — GitHub OIDC (sin credenciales)"]
-        OIDC["IAM OIDC Provider<br/>token.actions.githubusercontent.com"]
-        FrontRole["Frontend Deploy Role<br/>S3 sync + CF invalidation"]
-        BackRole["Backend Deploy Role<br/>EB deploy permissions"]
+    subgraph Data["Datos y almacenamiento"]
+        RDS["RDS PostgreSQL 18.3 + PostGIS<br/>subnets privado-aisladas"]
+        MEDIA["S3 media (privado)<br/>presigned PUT / 302 GET"]
     end
 
-    %% === GITHUB ===
-    subgraph GitHub["GitHub — AKTon-PaHoy"]
-        FrontRepo["pahoy-front<br/>React SPA"]
-        BackRepo["pahoy-backend<br/>API Server"]
+    subgraph CI["CI/CD — GitHub OIDC (sin credenciales estáticas)"]
+        ECR["ECR: pahoy-api / pahoy-gateway"]
+        SSM["SSM SecureStrings /pahoy/dev/*"]
+        OIDC["IAM OIDC Provider"]
+        BackRole["Backend role<br/>ECR push + ssm:SendCommand"]
+        FrontRole["Frontend role<br/>S3 sync + CF invalidation"]
     end
 
-    %% === MONITORING ===
-    subgraph Monitoring["Monitoreo de Costos"]
+    subgraph Monitoring["Monitoreo de costos"]
         Budget["AWS Budget<br/>Forecast 80%"]
-        CWAlarm["CloudWatch Alarm<br/>EstimatedCharges"]
-        SNS["SNS Topic<br/>→ alertEmail"]
+        CW["CloudWatch Alarm<br/>EstimatedCharges"]
+        SNS["SNS Topic → alertEmail"]
     end
 
-    %% === CONEXIONES USUARIO ===
+    User -->|HTTPS| DNS_LANDING
     User -->|HTTPS| DNS_SPA
     User -->|HTTPS| DNS_API
-    DNS_SPA --> CF
-    DNS_API --> EB
-
-    %% === CONEXIONES FRONTEND ===
-    CF -->|OAC| S3
-    ACM -.->|TLS| CF
-
-    %% === CONEXIONES BACKEND ===
-    EB --> PubSub
-    PubSub --> PrivSub
-    PrivSub --> RDS
-
-    %% === CONEXIONES CI/CD ===
-    FrontRepo -->|"push main"| OIDC
-    BackRepo -->|"push main"| OIDC
-    OIDC --> FrontRole
-    OIDC --> BackRole
-    FrontRole -->|"s3 sync"| S3
-    FrontRole -.->|"invalidate /*"| CF
-    BackRole -->|"create-app-version"| EB
-
-    %% === CONEXIONES MONITORING ===
-    Budget --> CWAlarm
-    CWAlarm --> SNS
+    DNS_LANDING --> CFL --> S3L
+    DNS_SPA --> CFS --> S3S
+    DNS_API --> CFA
+    CFA -->|HTTP :80| DNS_ORIGIN
+    DNS_ORIGIN --> EIP --> NGINX
+    NGINX --> API
+    NGINX --> GW
+    API --> REDIS
+    GW --> REDIS
+    ONESHOT --> RDS
+    API -->|5432 SG→SG| RDS
+    GW -->|5432 SG→SG| RDS
+    API -->|presign| MEDIA
+    BackRole -->|docker push| ECR
+    ECR -->|docker pull| API
+    ECR -->|docker pull| GW
+    BackRole -->|ssm:SendCommand| EIP
+    SSM -->|user-data lee| API
+    FrontRole -->|aws s3 sync| S3S
+    FrontRole -.->|invalidate /*| CFS
+    Budget --> CW --> SNS
 ```
 
-## Flujo de Request
+## Flujo de request
 
 ```mermaid
 sequenceDiagram
     participant U as Usuario
-    participant R53 as Route 53
-    participant CF as CloudFront
-    participant S3 as S3 Bucket
-    participant API as Elastic Beanstalk
+    participant CF as CloudFront (api)
+    participant N as nginx (:80)
+    participant A as api (:4000)
+    participant G as gateway (:4001)
     participant DB as RDS PostgreSQL
 
-    U->>R53: pahoy.online
-    R53->>CF: Alias A/AAAA
-    CF->>S3: GET /index.html (OAC)
-    S3-->>CF: SPA bundle
-    CF-->>U: HTML + JS + CSS
+    U->>CF: https://api.pahoy.online/v1/...
+    CF->>N: HTTP origin (origin.pahoy.online → EIP)
+    N->>A: /v1/ proxy
+    A->>DB: SQL
+    DB-->>A: Resultados
+    A-->>U: JSON
 
-    U->>R53: api.pahoy.online/datos
-    R53->>API: CNAME
-    API->>DB: SQL query
-    DB-->>API: Resultados
-    API-->>U: JSON response
+    U->>CF: wss://api.pahoy.online/socket.io
+    CF->>N: HTTP upgrade
+    N->>G: /socket.io/ (Upgrade headers)
+    G-->>U: eventos en tiempo real
 ```
 
-## Flujo de Deploy (CI/CD)
+## Flujo de deploy (CI/CD)
 
 ```mermaid
 sequenceDiagram
     participant Dev as Developer
     participant GH as GitHub Actions
     participant OIDC as IAM OIDC
-    participant S3 as S3 Bucket
-    participant CF as CloudFront
-    participant EB as Elastic Beanstalk
+    participant ECR as ECR
+    participant H as EC2 host
+    participant DB as RDS
 
-    Note over Dev,EB: Frontend Deploy (pahoy-front)
+    Note over Dev,DB: Backend (pahoy-backend)
     Dev->>GH: git push main
-    GH->>GH: npm ci && npm run build
     GH->>OIDC: Request OIDC token
-    OIDC-->>GH: Temporary credentials
-    GH->>S3: aws s3 sync dist/
-    GH->>CF: create-invalidation /*
+    OIDC-->>GH: Credenciales temporales
+    GH->>ECR: docker push pahoy-api:latest + pahoy-gateway:latest
+    GH->>H: aws ssm send-command (docker compose pull && up -d)
+    H->>DB: db-extensions → db push + seed → db-index
 
-    Note over Dev,EB: Backend Deploy (pahoy-backend)
+    Note over Dev,DB: Frontend (pahoy-front)
     Dev->>GH: git push main
-    GH->>GH: build + package
-    GH->>OIDC: Request OIDC token
-    OIDC-->>GH: Temporary credentials
-    GH->>EB: create-application-version
-    GH->>EB: update-environment
+    GH->>GH: npm run build (VITE_API_URL, VITE_SOCKET_URL)
+    GH->>H: (no aplica)
 ```
 
-## Tabla de Componentes
+## Tabla de componentes
 
 | Componente | Servicio AWS | Propósito |
 |---|---|---|
-| Networking | VPC + Subnets + NAT + IGW | Aislamiento de red |
-| Base de Datos | RDS PostgreSQL | Persistencia de datos |
-| Backend API | Elastic Beanstalk | Servidor de aplicación con auto-scaling |
-| Frontend SPA | S3 + CloudFront + ACM | Hosting estático con CDN global |
-| DNS | Route 53 | Resolución de dominio personalizado |
-| CI/CD | IAM OIDC + 2 Roles | Deploy sin credenciales desde GitHub |
-| Monitoreo | Budget + CloudWatch + SNS | Alertas de costos por email |
+| Networking | VPC + subnets + IGW (sin NAT) | Aislamiento de red |
+| Base de datos | RDS PostgreSQL 18.3 (PostGIS) | Persistencia |
+| Compute | EC2 t3.micro + Docker Compose + EIP | api + gateway + nginx + redis |
+| Imágenes | ECR (pahoy-api, pahoy-gateway) | Registro de contenedores |
+| Media | S3 privado + CORS | Uploads/reads presignados |
+| Secretos | SSM SecureStrings + Secrets Manager (RDS) | Configuración de runtime |
+| Frontend SPA | S3 + CloudFront + ACM | Hosting estático con CDN |
+| Landing | S3 + CloudFront + ACM | Página estática |
+| DNS | Route 53 | Dominios personalizados |
+| CI/CD | IAM OIDC + 3 roles | Deploy sin credenciales estáticas |
+| Monitoreo | Budget + CloudWatch + SNS | Alertas de costos |
 
 ## URLs
 
 | Recurso | URL |
 |---|---|
-| Frontend SPA | https://pahoy.online |
-| Backend API | https://api.pahoy.online |
+| Landing | https://pahoy.online |
+| SPA | https://app.pahoy.online |
+| API | https://api.pahoy.online |
+| Origen | origin.pahoy.online (HTTP, solo CloudFront) |
 | Región | us-east-1 |
