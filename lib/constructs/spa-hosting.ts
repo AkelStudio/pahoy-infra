@@ -18,9 +18,6 @@ export interface PaHoySpaHostingProps {
   /** Deployment environment */
   readonly environment?: 'development' | 'production';
 
-  /** ARN del Web ACL de WAFv2 asociado a la distribución (requerido si CloudFront tiene un pricing plan) */
-  readonly webAclId?: string;
-
   /** Prefijo para el nombre del bucket S3 (default: 'pahoy-spa') */
   readonly bucketPrefix?: string;  // default: 'pahoy-spa'
 }
@@ -90,7 +87,6 @@ export class PaHoySpaHostingConstruct extends Construct {
       defaultRootObject: 'index.html',
       domainNames: [props.domainName],
       certificate: this.certificate,
-      webAclId: props.webAclId,
       // SPA routing: return index.html for 403 and 404 (S3 returns 403 for missing keys with OAC)
       errorResponses: [
         {

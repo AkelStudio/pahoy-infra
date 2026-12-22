@@ -128,13 +128,10 @@ export class PaHoyInfraStack extends cdk.Stack {
     });
 
     // SPA Hosting: S3 + CloudFront for app.pahoy.online.
-    const spaWebAclArn = this.node.tryGetContext('spaWebAclArn') as string | undefined;
-
     this.spaHosting = new PaHoySpaHostingConstruct(this, 'SpaHosting', {
       domainName: 'app.pahoy.online',
       hostedZone: this.dns.hostedZone,
       environment: props.environment,
-      webAclId: spaWebAclArn,
     });
 
     // Landing page: S3 + CloudFront for pahoy.online.

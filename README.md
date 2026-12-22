@@ -97,7 +97,9 @@ npx cdk deploy -c githubOrg=TU_ORG -c githubRepo=TU_REPO -c alertEmail=tu@email.
 | `githubBranch` | No | `main` | Branch autorizado para deploy |
 | `env` | No | `development` | Ambiente (`development` o `production`) |
 | `alertEmail` | Si | - | Email para alertas de billing |
-| `spaWebAclArn` | No | *(hardcoded)* | ARN del Web ACL de WAFv2 para la SPA |
+
+> Nota (2026-12-22): la distribución SPA ya no acepta WebACL de WAF (`webAclId`/
+> `spaWebAclArn` eliminados); `app.pahoy.online` se sirve sin WebACL.
 
 ## Outputs del Stack
 
