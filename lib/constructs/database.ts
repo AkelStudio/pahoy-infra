@@ -33,6 +33,7 @@ export class PaHoyDatabaseConstruct extends Construct {
       databaseName: 'pahoy',
       allocatedStorage: 20,
       storageType: rds.StorageType.GP3,
+      storageEncrypted: true,
       maxAllocatedStorage: 20,
       multiAz: false,
       credentials: rds.Credentials.fromGeneratedSecret('pahoy_admin', {
