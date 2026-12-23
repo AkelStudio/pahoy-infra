@@ -17,3 +17,5 @@ cdk-outputs.json
 TODO.md
 report.md
 notes.md
+# CDK context carries the account id — regenerates on synth, never commit
+cdk.context.json

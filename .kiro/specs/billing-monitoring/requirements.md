@@ -2,7 +2,7 @@
 
 ## Introduccion
 
-La cuenta AWS de PaHoy (578109960056) actualmente tiene un Zero-Spend Budget creado manualmente ("My Zero-Spend Budget") con 4 suscriptores de email. Sin embargo, no cuenta con alarmas de CloudWatch ni topics SNS para centralizar notificaciones de costos, ni un budget de threshold para alertas de forecast.
+La cuenta AWS de PaHoy (ACCOUNT_ID) actualmente tiene un Zero-Spend Budget creado manualmente ("My Zero-Spend Budget") con 4 suscriptores de email. Sin embargo, no cuenta con alarmas de CloudWatch ni topics SNS para centralizar notificaciones de costos, ni un budget de threshold para alertas de forecast.
 
 El objetivo es agregar un construct CDK que complemente la configuracion existente con:
 1. Un SNS Topic centralizado para alertas de billing

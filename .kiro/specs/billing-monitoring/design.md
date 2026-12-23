@@ -25,7 +25,7 @@ Estos recursos complementan el Zero-Spend Budget manual existente ("My Zero-Spen
 ### Relacion con el Budget Manual Existente
 
 ```
-Cuenta 578109960056
+Cuenta ACCOUNT_ID
 ├── "My Zero-Spend Budget" (manual, 4 emails)  ← NO SE TOCA
 │     └── Alerta: gasto real > $0.01
 └── PaHoyBillingConstruct (CDK)                ← NUEVO
@@ -239,7 +239,7 @@ interface PaHoyBillingProps {
 
 | Output Key | Tipo | Ejemplo |
 |-----------|------|---------|
-| `PaHoyBillingTopicArn` | string | `arn:aws:sns:us-east-1:578109960056:PaHoyBilling-Topic` |
+| `PaHoyBillingTopicArn` | string | `arn:aws:sns:REGION:ACCOUNT_ID:PaHoyBilling-Topic` |
 
 ---
 
